@@ -1,0 +1,3308 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>垃圾轉世計畫：精細分類點點樂</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Press+Start+2P&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #0d0b21;
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+        }
+        .space-bg {
+            background: radial-gradient(ellipse at 50% 0%, #1e1b4b 0%, #0d0b21 55%, #080612 100%);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #110e2b; }
+        ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+        .glow-green { box-shadow: 0 0 20px rgba(16, 185, 129, 0.6); }
+        .glow-blue { box-shadow: 0 0 20px rgba(59, 130, 246, 0.6); }
+        .glow-red { box-shadow: 0 0 20px rgba(239, 68, 68, 0.6); }
+        .glow-yellow { box-shadow: 0 0 20px rgba(245, 158, 11, 0.6); }
+        .glow-purple { box-shadow: 0 0 20px rgba(168, 85, 247, 0.6); }
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 15px rgba(129, 140, 248, 0.15); }
+            50% { transform: scale(1.02); box-shadow: 0 0 28px rgba(251, 191, 36, 0.35); }
+        }
+        .active-theme-card {
+            animation: pulse-glow 2.5s infinite ease-in-out;
+        }
+        @keyframes float-cute {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-5px) rotate(2deg); }
+        }
+        .cute-bounce {
+            animation: float-cute 2.5s infinite ease-in-out;
+        }
+        @keyframes hint-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
+        }
+        .hint-banner-pulse {
+            animation: hint-pulse 2.5s infinite;
+        }
+        .glass-panel {
+            background: rgba(30, 27, 75, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .menu-card {
+            background: rgba(30, 27, 75, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .tutorial-dot {
+            width: 8px; height: 8px; border-radius: 9999px;
+            background: #4f46e5; transition: all 0.3s;
+        }
+        .tutorial-dot.active {
+            background: #fbbf24; width: 22px;
+        }
+        .tutorial-dot.done {
+            background: #10b981;
+        }
+        .tutorial-highlight {
+            outline: 3px solid rgba(251, 191, 36, 0.85);
+            outline-offset: 4px;
+            animation: hint-pulse 2s infinite;
+            border-radius: 1rem;
+        }
+        .tutorial-waiting {
+            animation: pulse-soft 2s infinite ease-in-out;
+        }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
+        }
+        @keyframes theme-alert-pop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+            15% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+            30% { transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+        }
+        @keyframes theme-board-flash {
+            0%, 100% { transform: scale(1); }
+            30% { transform: scale(1.06); }
+            60% { transform: scale(1.02); }
+        }
+        .theme-change-alert {
+            animation: theme-alert-pop 1.4s ease-in-out forwards;
+        }
+        .theme-board-flash {
+            animation: theme-board-flash 0.9s ease-in-out;
+        }
+        @keyframes timer-urgent {
+            0%, 100% { color: #f87171; transform: scale(1); }
+            50% { color: #fca5a5; transform: scale(1.06); }
+        }
+        .timer-urgent {
+            animation: timer-urgent 0.8s infinite;
+        }
+        #menuTrashCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        html { font-size: calc(16px * var(--ui-font-scale, 1)); }
+        .text-\[8px\] { font-size: calc(8px * var(--ui-font-scale, 1)) !important; }
+        .text-\[9px\] { font-size: calc(9px * var(--ui-font-scale, 1)) !important; }
+        .text-\[10px\] { font-size: calc(10px * var(--ui-font-scale, 1)) !important; }
+        .text-\[11px\] { font-size: calc(11px * var(--ui-font-scale, 1)) !important; }
+        .ui-icon-canvas, .hint-icon-canvas {
+            display: block;
+            image-rendering: auto;
+        }
+        .hint-icon-canvas { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+        .tutorial-icon-canvas {
+            width: 72px; height: 72px;
+            margin: 0 auto 0.5rem;
+            filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.35));
+        }
+        #fontScaleSlider { accent-color: #fbbf24; }
+        body.high-contrast { background-color: #000 !important; }
+        body.high-contrast .glass-panel,
+        body.high-contrast .menu-card {
+            background: rgba(0, 0, 0, 0.92) !important;
+            border-color: #fff !important;
+        }
+        body.high-contrast .text-indigo-100,
+        body.high-contrast .text-indigo-200,
+        body.high-contrast .text-indigo-300 { color: #f3f4f6 !important; }
+    </style>
+</head>
+<body class="space-bg text-gray-100 w-full h-screen relative overflow-hidden">
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 主題切換醒目提示 -->
+    <div id="themeChangeAlert" class="hidden fixed left-1/2 top-1/2 z-[25] pointer-events-none -translate-x-1/2 -translate-y-1/2">
+        <div class="menu-card rounded-3xl px-8 py-6 border-4 border-amber-400/70 shadow-2xl text-center min-w-[260px]">
+            <div class="text-xs font-bold text-amber-300 uppercase tracking-widest mb-2">
+                <i class="fa-solid fa-bell"></i> 主題更換！
+            </div>
+            <div class="text-sm text-indigo-200 font-semibold mb-1">現在請收集</div>
+            <div id="themeChangeAlertName" class="text-2xl md:text-3xl font-black">--</div>
+        </div>
+    </div>
+
+    <!-- 遊戲 UI 介面層 -->
+    <div class="absolute inset-0 pointer-events-none z-20 flex flex-col justify-between p-3 md:p-6">
+        
+        <!-- 上方資訊與主題看板 -->
+        <div class="flex justify-between items-start w-full gap-2 md:gap-4">
+            <!-- 分數與連擊 -->
+            <div class="glass-panel rounded-2xl p-3 md:p-4 border-2 border-indigo-800 flex flex-col gap-1 shadow-lg shrink-0">
+                <div class="text-[10px] md:text-xs uppercase tracking-wider text-emerald-300 font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-star text-amber-300 text-[9px]"></i> 得分 SCORE
+                </div>
+                <div id="scoreText" class="text-2xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-emerald-300">0</div>
+                <div id="comboContainer" class="h-5 overflow-hidden">
+                    <span id="comboText" class="text-xs md:text-sm font-bold text-amber-300 opacity-0 transition-all duration-200 transform scale-75 inline-block">3 COMBO!</span>
+                </div>
+            </div>
+
+            <!-- 當前收集主題看板 (核心提示) -->
+            <div id="themeBoard" class="flex-1 max-w-sm md:max-w-md glass-panel rounded-2xl p-2 md:p-4 border-4 border-indigo-800 shadow-2xl flex flex-col items-center justify-center text-center active-theme-card hint-banner-pulse pointer-events-auto transition-all duration-500">
+                <div class="text-[9px] md:text-xs font-bold tracking-widest text-indigo-300 uppercase flex items-center gap-1">
+                    <i class="fa-solid fa-bullseye text-amber-400"></i> 請點擊以下指定的收集主題
+                </div>
+                <div id="targetThemeName" class="text-base md:text-2xl font-black tracking-wide my-1 transition-all duration-300">
+                    -- 載入中 --
+                </div>
+                <div class="w-full bg-indigo-950 h-1.5 md:h-2 rounded-full overflow-hidden mt-1 md:mt-2 border border-indigo-800">
+                    <div id="themeProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 w-full transition-all duration-100 ease-linear"></div>
+                </div>
+                <div id="themePrompt" class="hidden md:block text-[10px] text-indigo-300 mt-1 font-semibold">
+                    點擊「非此類別」的垃圾等同於踩到炸彈，會立刻扣血！
+                </div>
+            </div>
+
+            <!-- 倒數計時、生命值與暫停 -->
+            <div class="flex flex-col items-end gap-2 md:gap-3 shrink-0">
+                <div class="glass-panel px-3 py-2 md:px-4 rounded-2xl border-2 border-amber-700/50 shadow-lg text-right min-w-[88px]">
+                    <div class="text-[9px] md:text-[10px] text-amber-300 font-bold uppercase tracking-wider flex items-center justify-end gap-1">
+                        <i class="fa-solid fa-clock"></i> 剩餘 TIME
+                    </div>
+                    <div id="gameTimerText" class="text-xl md:text-2xl font-black text-amber-300 tabular-nums leading-tight">1:30</div>
+                    <div class="w-full bg-indigo-950 h-1 md:h-1.5 rounded-full mt-1 overflow-hidden border border-indigo-800">
+                        <div id="gameTimerBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 w-full transition-all duration-200"></div>
+                    </div>
+                </div>
+                <div class="flex gap-1 md:gap-2 glass-panel px-3 py-2 md:px-4 md:py-3 rounded-2xl border-2 border-pink-800/60 shadow-lg">
+                    <div id="heart3" class="text-pink-400 text-lg md:text-2xl transform transition-transform duration-300"><i class="fas fa-heart"></i></div>
+                    <div id="heart2" class="text-pink-400 text-lg md:text-2xl transform transition-transform duration-300"><i class="fas fa-heart"></i></div>
+                    <div id="heart1" class="text-pink-400 text-lg md:text-2xl transform transition-transform duration-300"><i class="fas fa-heart"></i></div>
+                </div>
+                <button id="pauseBtn" class="pointer-events-auto bg-indigo-900 hover:bg-indigo-800 active:scale-95 text-amber-200 p-2 md:p-3 rounded-xl transition-all border-2 border-indigo-700 shadow-lg">
+                    <i class="fas fa-pause text-sm md:text-lg w-4 h-4 md:w-5 md:h-5 flex items-center justify-center"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 下方 7 大標準分類對照指南 -->
+        <div id="categoryGuide" class="glass-panel rounded-2xl p-2.5 border-4 border-indigo-900 w-full pointer-events-auto max-w-5xl mx-auto mb-1 shadow-xl">
+            <div class="text-[10px] font-bold text-center text-indigo-300 mb-1.5 uppercase tracking-wider flex items-center justify-center gap-1">
+                <i class="fa-solid fa-book text-emerald-300"></i> 環保大腦參照指南 (台灣官方標準 7 大分類)
+            </div>
+            <div class="grid grid-cols-4 md:grid-cols-7 gap-1.5 text-[9px] md:text-xs text-center">
+                <div class="flex flex-col items-center p-1 rounded-lg bg-indigo-950/60 border border-amber-500/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mb-1 glow-yellow"></span>
+                    <span class="font-bold text-amber-300">紙類與紙容器</span>
+                    <span class="text-[8px] text-indigo-300/70 scale-90">報紙/紙箱/紙餐具/鋁箔包</span>
+                </div>
+                <div class="flex flex-col items-center p-1 rounded-lg bg-indigo-950/60 border border-blue-500/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500 mb-1 glow-blue"></span>
+                    <span class="font-bold text-blue-300">塑膠容器</span>
+                    <span class="text-[8px] text-indigo-300/70 scale-90">寶特瓶/洗髮精空瓶/免洗餐具</span>
+                </div>
+                <div class="flex flex-col items-center p-1 rounded-lg bg-indigo-950/60 border border-cyan-500/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-500 mb-1"></span>
+                    <span class="font-bold text-cyan-300">玻璃與金屬</span>
+                    <span class="text-[8px] text-indigo-300/70 scale-90">鐵鋁罐/玻璃空瓶</span>
+                </div>
+                <div class="flex flex-col items-center p-1 rounded-lg bg-indigo-950/60 border border-purple-500/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-500 mb-1 glow-purple"></span>
+                    <span class="font-bold text-purple-300">特殊回收物</span>
+                    <span class="text-[8px] text-indigo-300/70 scale-90">乾電池/廢燈管/廢家電</span>
+                </div>
+                <div class="flex flex-col items-center p-1 rounded-lg bg-indigo-950/60 border border-green-500/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-green-500 mb-1 glow-green"></span>
+                    <span class="font-bold text-green-300">廚餘:養豬</span>
+                    <span class="text-[8px] text-indigo-300/70 scale-90">剩菜飯/熟肉類/魚蝦類</span>
+                </div>
+                <div class="flex flex-col items-center p-1 rounded-lg bg-indigo-950/60 border border-lime-500/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-lime-500 mb-1"></span>
+                    <span class="font-bold text-lime-300">廚餘:堆肥</span>
+                    <span class="text-[8px] text-indigo-300/70 scale-90">果皮/茶渣/花草/中藥渣</span>
+                </div>
+                <div class="flex flex-col items-center p-1 rounded-lg bg-indigo-950/60 border border-gray-500/30 col-span-2 md:col-span-1">
+                    <span class="w-2.5 h-2.5 rounded-full bg-gray-500 mb-1"></span>
+                    <span class="font-bold text-gray-300">一般垃圾</span>
+                    <span class="text-[8px] text-indigo-300/70 scale-90">衛生紙/尿片/髒污塑膠保麗龍</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 首頁 / 開始選單（橫式版面） -->
+    <div id="startMenu" class="absolute inset-0 bg-indigo-950/90 backdrop-blur-md z-30 flex items-center justify-center p-3 md:p-6 overflow-y-auto overflow-x-hidden">
+        <!-- 背景裝飾：飄浮垃圾（僅在畫面邊角空白處） -->
+        <canvas id="menuTrashCanvas"></canvas>
+        <div class="relative z-10 max-w-6xl w-full menu-card rounded-3xl p-5 md:p-7 lg:p-8 border-4 border-indigo-900 shadow-2xl pointer-events-auto">
+            <div class="flex flex-col lg:flex-row gap-5 lg:gap-8 items-stretch">
+
+                <!-- 左欄：品牌與垃圾預覽 -->
+                <div class="lg:w-[38%] flex flex-col text-center lg:text-left shrink-0">
+                    <div class="flex flex-col lg:flex-row items-center lg:items-start gap-3 mb-3">
+                        <div class="bg-gradient-to-tr from-pink-500 to-amber-400 p-3 rounded-2xl text-white shadow-lg cute-bounce shrink-0">
+                            <i class="fa-solid fa-recycle text-3xl"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-widest bg-indigo-900 text-pink-300 px-3 py-1 rounded-full border border-indigo-700 inline-block">冒險 ✦ 垃圾分類挑戰</span>
+                            <h1 class="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-amber-200 to-emerald-300 tracking-wide mt-1.5">
+                                垃圾轉世計畫
+                            </h1>
+                            <p class="text-indigo-200 text-xs md:text-sm font-semibold mt-1">精細分類點點樂 · 台灣 7 大分類</p>
+                        </div>
+                    </div>
+                    <p id="menuTrashCount" class="text-[10px] text-indigo-400 font-bold mt-1 text-center lg:text-left">載入垃圾圖鑑中...</p>
+                    <div id="menuTrashChips" class="flex flex-wrap gap-1 mt-2 justify-center lg:justify-start max-h-20 overflow-hidden"></div>
+                </div>
+
+                <!-- 右欄：難度、說明、按鈕 -->
+                <div class="lg:flex-1 flex flex-col gap-4 min-w-0">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- 難度選擇 -->
+                        <div class="bg-indigo-900/40 rounded-2xl p-4 border-2 border-indigo-800">
+                            <div class="text-[10px] font-bold text-indigo-300 uppercase tracking-widest mb-2">難度 DIFFICULTY</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="basicModeBtn" class="py-2.5 px-2 rounded-xl font-bold text-xs border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.25)] active:scale-95 transition-all">
+                                    基礎修行<br><span class="text-[9px] text-emerald-400/80 font-normal">有色彩提示</span>
+                                </button>
+                                <button id="advancedModeBtn" class="py-2.5 px-2 rounded-xl font-bold text-xs border-2 border-indigo-800 bg-indigo-900/40 text-indigo-400 hover:border-amber-500/50 active:scale-95 transition-all">
+                                    進階挑戰<br><span class="text-[9px] text-indigo-400/80 font-normal">無色彩盲猜</span>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- 玩法精要 -->
+                        <div class="bg-indigo-900/40 rounded-2xl p-4 border-2 border-indigo-800 text-left">
+                            <div class="text-xs font-bold text-amber-300 flex items-center gap-1 mb-2">
+                                <i class="fa-solid fa-lightbulb text-emerald-300"></i> 玩法精要
+                            </div>
+                            <ul class="text-[10px] md:text-xs text-indigo-100 space-y-1.5 font-semibold leading-snug">
+                                <li class="flex items-start gap-2"><canvas class="hint-icon-canvas" data-icon="eye" data-color="#fbbf24"></canvas><span>盯緊頂部<span class="text-amber-300">【收集主題】</span>，隨時會換</span></li>
+                                <li class="flex items-start gap-2"><canvas class="hint-icon-canvas" data-icon="pointer" data-color="#34d399"></canvas><span>只點與主題相同的垃圾得分</span></li>
+                                <li class="flex items-start gap-2"><canvas class="hint-icon-canvas" data-icon="bomb" data-color="#f87171"></canvas><span>點錯非主題 → 立刻扣一心</span></li>
+                                <li class="flex items-start gap-2"><canvas class="hint-icon-canvas" data-icon="hand-open" data-color="#818cf8"></canvas><span>不確定就放它掉，不扣血</span></li>
+                                <li class="flex items-start gap-2"><canvas class="hint-icon-canvas" data-icon="clock" data-color="#fbbf24"></canvas><span>每局限時 <span class="text-amber-300">90 秒</span>，愛心歸零會提早結束</span></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 詳細說明（橫向雙欄） -->
+                    <div class="bg-indigo-900/50 rounded-2xl p-4 border-2 border-indigo-800 text-left">
+                        <div class="text-xs font-bold text-amber-300 flex items-center gap-2 mb-2">
+                            <i class="fa-solid fa-graduation-cap text-emerald-300"></i> 台灣精細分類修煉說明
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-[10px] md:text-xs text-indigo-100 font-semibold leading-relaxed">
+                            <p><span class="text-cyan-300 font-bold">一般垃圾：</span>髒汙保麗龍、髒塑膠袋、安全帽、口香糖、衛生紙、尿片、殺蟲劑罐、感熱收據</p>
+                            <p><span class="text-amber-300 font-bold">紙類：</span>報紙、紙箱、紙杯、鋁箔包、蛋盒——請拆平沖洗</p>
+                            <p><span class="text-blue-300 font-bold">塑膠：</span>寶特瓶、洗髮精瓶、優格杯、免洗餐具——去蓋壓扁</p>
+                            <p><span class="text-lime-300 font-bold">廚餘：</span>剩菜飯屬養豬；果皮茶渣屬堆肥，切記分開！</p>
+                        </div>
+                    </div>
+
+                    <!-- 每日挑戰 -->
+                    <div id="dailyChallengeCard" class="bg-gradient-to-r from-amber-950/50 to-indigo-950/50 rounded-2xl p-3 border-2 border-amber-700/40 text-left">
+                        <div class="text-[10px] font-bold text-amber-300 uppercase tracking-wider mb-1">
+                            <i class="fa-solid fa-calendar-day"></i> 每日挑戰
+                        </div>
+                        <p id="dailyChallengeText" class="text-xs text-indigo-100 font-semibold">載入中...</p>
+                        <p id="dailyBestText" class="text-[10px] text-indigo-400 mt-1">今日最高：0 分</p>
+                    </div>
+
+                    <!-- 錯題本預覽 -->
+                    <div id="mistakeBookPanel" class="bg-pink-950/30 rounded-2xl p-3 border-2 border-pink-800/40 text-left hidden">
+                        <div class="text-xs font-bold text-pink-300 mb-1 flex items-center justify-between">
+                            <span><i class="fa-solid fa-book-skull"></i> 錯題本</span>
+                            <button id="openMistakeBookBtn" class="text-[10px] text-pink-200 underline pointer-events-auto">查看全部</button>
+                        </div>
+                        <ul id="mistakeBookPreview" class="text-[10px] text-indigo-100 space-y-0.5 max-h-14 overflow-y-auto font-semibold"></ul>
+                    </div>
+
+                    <!-- 設定列 -->
+                    <div class="bg-indigo-900/40 rounded-2xl p-3 border border-indigo-800">
+                        <div class="text-[10px] font-bold text-indigo-300 mb-2 uppercase tracking-wider">設定 OPTIONS</div>
+                        <div class="grid grid-cols-3 gap-2 pointer-events-auto">
+                            <button id="toggleSoundBtn" class="py-2 px-2 rounded-lg text-[10px] font-bold border-2 border-indigo-700 bg-indigo-900 text-emerald-300 active:scale-95 transition-all">
+                                <i class="fa-solid fa-volume-high"></i> 音效開
+                            </button>
+                            <button id="toggleHapticBtn" class="py-2 px-2 rounded-lg text-[10px] font-bold border-2 border-indigo-700 bg-indigo-900 text-cyan-300 active:scale-95 transition-all">
+                                <i class="fa-solid fa-mobile-screen"></i> 震動開
+                            </button>
+                            <button id="toggleContrastBtn" class="py-2 px-2 rounded-lg text-[10px] font-bold border-2 border-indigo-700 bg-indigo-900 text-gray-300 active:scale-95 transition-all">
+                                <i class="fa-solid fa-circle-half-stroke"></i> 標準色
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2 mt-2 pointer-events-auto bg-indigo-950/50 rounded-lg p-2 border border-indigo-800">
+                            <canvas class="hint-icon-canvas" data-icon="text-size" data-color="#fbbf24"></canvas>
+                            <span class="text-[9px] text-indigo-400 shrink-0">字體大小</span>
+                            <input type="range" id="fontScaleSlider" min="80" max="160" value="100" class="flex-1 h-1.5 cursor-pointer">
+                            <span id="fontScaleLabel" class="text-[10px] text-amber-300 font-bold w-10 text-right shrink-0">100%</span>
+                        </div>
+                    </div>
+
+                    <!-- 操作按鈕 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-auto pointer-events-auto">
+                        <button id="tutorialBtn" class="py-3 bg-indigo-900 hover:bg-indigo-800 text-amber-200 font-bold text-xs rounded-2xl border-2 border-indigo-700 active:scale-95 transition-all flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-graduation-cap text-emerald-300"></i>新手教學
+                        </button>
+                        <button id="quizBtn" class="py-3 bg-cyan-900/80 hover:bg-cyan-800 text-cyan-200 font-bold text-xs rounded-2xl border-2 border-cyan-700 active:scale-95 transition-all flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-puzzle-piece"></i>易混淆測驗
+                        </button>
+                        <button id="startBtn" class="col-span-2 sm:col-span-1 py-3 bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 hover:from-pink-600 hover:to-indigo-700 text-white font-black text-base rounded-2xl shadow-lg border-2 border-pink-300/40 active:scale-95 transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i>開始挑戰！
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 錯題本完整檢視 -->
+    <div id="mistakeBookModal" class="hidden fixed inset-0 z-[45] bg-indigo-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="menu-card max-w-md w-full rounded-3xl p-6 border-4 border-pink-800/60 shadow-2xl max-h-[80vh] flex flex-col">
+            <h3 class="text-xl font-black text-pink-300 mb-3"><i class="fa-solid fa-book-skull"></i> 錯題本</h3>
+            <ul id="mistakeBookFullList" class="text-sm text-indigo-100 space-y-2 overflow-y-auto flex-1 font-semibold"></ul>
+            <button id="closeMistakeBookBtn" class="mt-4 w-full py-3 bg-indigo-900 text-indigo-200 font-bold rounded-xl border-2 border-indigo-700">關閉</button>
+        </div>
+    </div>
+
+    <!-- 易混淆專題測驗 -->
+    <div id="quizModal" class="hidden fixed inset-0 z-[45] bg-indigo-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="menu-card max-w-lg w-full rounded-3xl p-6 border-4 border-cyan-800 shadow-2xl">
+            <div class="flex justify-between items-center mb-3">
+                <span class="text-xs font-bold text-cyan-300 bg-cyan-950 px-3 py-1 rounded-full border border-cyan-700">易混淆專題</span>
+                <span id="quizProgress" class="text-xs text-indigo-300 font-bold">1 / 5</span>
+            </div>
+            <p id="quizQuestion" class="text-lg font-black text-white mb-4">題目載入中...</p>
+            <div id="quizOptions" class="space-y-2 mb-4"></div>
+            <p id="quizFeedback" class="hidden text-sm font-bold text-center mb-3 p-2 rounded-xl"></p>
+            <div class="flex gap-2">
+                <button id="closeQuizBtn" class="flex-1 py-3 bg-indigo-900 text-indigo-200 font-bold rounded-xl border border-indigo-700">關閉</button>
+                <button id="quizNextBtn" class="hidden flex-1 py-3 bg-cyan-600 text-white font-bold rounded-xl">下一題</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 前導教學操作提示層 -->
+    <div id="tutorialOverlay" class="hidden fixed inset-0 z-40 pointer-events-none">
+        <div class="absolute bottom-20 md:bottom-24 left-1/2 -translate-x-1/2 w-[94%] max-w-lg pointer-events-auto">
+            <div class="menu-card rounded-2xl p-4 md:p-5 border-4 border-amber-500/50 shadow-2xl">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span id="tutorialStepBadge" class="text-xs font-bold bg-amber-900/60 text-amber-300 px-3 py-1 rounded-full border border-amber-700 shrink-0">步驟 1 / 7</span>
+                    <div id="tutorialDots" class="flex gap-1.5 flex-wrap justify-end"></div>
+                </div>
+                <canvas id="tutorialIconCanvas" class="tutorial-icon-canvas cute-bounce" width="72" height="72"></canvas>
+                <h3 id="tutorialTitle" class="text-lg md:text-xl font-black text-white text-center mb-2">歡迎！</h3>
+                <p id="tutorialBody" class="text-sm text-indigo-100 text-center font-semibold leading-relaxed">載入中...</p>
+                <p id="tutorialWaiting" class="hidden text-xs text-amber-300 text-center font-bold mt-3 tutorial-waiting">
+                    <i class="fa-solid fa-hand-pointer mr-1"></i>輪到你了，請照著說明操作
+                </p>
+                <p id="tutorialFeedback" class="hidden text-sm text-center font-bold mt-3 px-2 py-2 rounded-xl"></p>
+                <button id="tutorialInfoBtn" class="hidden w-full mt-4 py-3 bg-gradient-to-r from-amber-500 to-emerald-500 hover:from-amber-400 hover:to-emerald-400 text-white font-extrabold rounded-xl active:scale-95 transition-all">
+                    我準備好了，下一步
+                </button>
+                <button id="tutorialSkipBtn" class="w-full mt-2 text-indigo-400 hover:text-indigo-200 text-xs font-semibold py-2 transition">
+                    跳過教學，回到選單
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 暫停選單 -->
+    <div id="pauseMenu" class="absolute inset-0 bg-indigo-950/85 backdrop-blur-sm z-30 hidden flex-col justify-center items-center p-6 text-center">
+        <div class="max-w-xs w-full menu-card rounded-3xl p-8 border-4 border-indigo-900 shadow-2xl space-y-6">
+            <div class="text-4xl text-amber-300"><i class="fa-solid fa-pause-circle"></i></div>
+            <h2 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-pink-300">遊戲暫停</h2>
+            <div class="bg-indigo-900/50 rounded-xl p-3 border-2 border-indigo-800 text-left">
+                <div class="text-[10px] text-indigo-400 font-bold uppercase mb-1">當前收集主題</div>
+                <div id="pauseThemeName" class="text-base font-black text-amber-300">--</div>
+            </div>
+            <button id="toggleSoundBtnPause" class="w-full py-2.5 bg-indigo-900 hover:bg-indigo-800 text-emerald-300 font-bold rounded-xl border-2 border-indigo-700 text-sm active:scale-95 transition-all">
+                <i class="fa-solid fa-volume-high"></i> 音效：開啟
+            </button>
+            <div class="space-y-3">
+                <button id="resumeBtn" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold rounded-xl border-2 border-emerald-400/50 active:scale-95 transition-all">
+                    <i class="fa-solid fa-play mr-1"></i> 繼續遊戲
+                </button>
+                <button id="restartBtnFromPause" class="w-full py-3 bg-indigo-900 hover:bg-indigo-800 text-indigo-200 font-bold rounded-xl border-2 border-indigo-700 active:scale-95 transition-all">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> 重新開始
+                </button>
+                <button id="mainMenuBtnFromPause" class="w-full py-3 bg-gray-800/80 hover:bg-gray-700 text-gray-300 font-bold rounded-xl border-2 border-gray-600 active:scale-95 transition-all">
+                    <i class="fa-solid fa-house mr-1"></i> 回到主畫面
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遊戲結束選單 -->
+    <div id="gameOverMenu" class="absolute inset-0 bg-indigo-950/90 backdrop-blur-md z-30 hidden flex-col justify-center items-center p-4 md:p-6 text-center overflow-y-auto">
+        <div class="max-w-md w-full menu-card rounded-3xl p-6 md:p-8 border-4 border-pink-800/60 shadow-2xl space-y-4 my-4">
+            <div class="space-y-2">
+                <div id="gameOverIcon" class="text-pink-400 text-5xl cute-bounce"><i class="fa-solid fa-heart-crack"></i></div>
+                <h2 id="gameOverTitle" class="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-300 to-amber-200">修行結束！</h2>
+                <p id="gameOverSubtitle" class="text-indigo-300 text-sm font-semibold">手眼協調度與精細分類表現優秀</p>
+            </div>
+
+            <!-- 得分統計卡片 -->
+            <div class="bg-indigo-900/50 rounded-2xl p-5 border-2 border-indigo-800 space-y-3">
+                <div class="flex justify-between items-center text-indigo-200 font-semibold">
+                    <span>本次得分：</span>
+                    <span id="finalScore" class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-emerald-300">0</span>
+                </div>
+                <div class="flex justify-between items-center text-indigo-200 font-semibold">
+                    <span>歷史最高：</span>
+                    <span id="highScore" class="text-xl font-bold text-amber-300">0</span>
+                </div>
+                <div class="border-t border-indigo-800 pt-3 flex justify-between items-center text-xs">
+                    <span class="text-indigo-400">分類王稱號：</span>
+                    <span id="rankTitle" class="font-bold text-emerald-300">精細分類實習生</span>
+                </div>
+                <div id="timeBonusRow" class="hidden flex justify-between items-center text-xs text-amber-300 font-semibold">
+                    <span>剩餘時間加分：</span>
+                    <span id="timeBonusValue">+0</span>
+                </div>
+                <div id="dailyRecordRow" class="hidden text-xs text-cyan-300 font-bold text-center pt-1 flex items-center justify-center gap-1.5">
+                    <canvas class="hint-icon-canvas inline-block" data-icon="trophy" data-color="#22d3ee"></canvas>
+                    <span>刷新今日最高紀錄！</span>
+                </div>
+            </div>
+
+            <!-- 本局統計 -->
+            <div class="bg-indigo-900/40 rounded-xl p-4 border-2 border-indigo-800 text-left text-xs space-y-1.5">
+                <div class="font-bold text-amber-300 mb-1"><i class="fa-solid fa-chart-simple"></i> 本局統計</div>
+                <div class="flex justify-between text-indigo-200"><span>正確點擊</span><span id="statCorrect" class="font-bold text-emerald-300">0</span></div>
+                <div class="flex justify-between text-indigo-200"><span>錯誤點擊</span><span id="statWrong" class="font-bold text-pink-300">0</span></div>
+                <div class="flex justify-between text-indigo-200"><span>準確率</span><span id="statAccuracy" class="font-bold text-amber-300">--</span></div>
+            </div>
+
+            <!-- 本局錯題回顧 -->
+            <div id="mistakeReviewPanel" class="hidden bg-pink-950/30 rounded-xl p-4 border-2 border-pink-800/40 text-left">
+                <div class="text-xs font-bold text-pink-300 mb-2 flex items-center gap-1">
+                    <i class="fa-solid fa-book-skull"></i> 本局錯題回顧：
+                </div>
+                <ul id="mistakeReviewList" class="text-xs text-indigo-100 space-y-1.5 font-semibold max-h-28 overflow-y-auto"></ul>
+            </div>
+
+            <!-- 垃圾環保科普 -->
+            <div class="bg-indigo-900/40 rounded-xl p-4 border-2 border-indigo-800 text-left">
+                <div class="text-xs font-bold text-pink-300 mb-1 flex items-center gap-1">
+                    <i class="fa-solid fa-seedling text-emerald-300"></i> 精細分類小提醒：
+                </div>
+                <p id="knowledgeText" class="text-xs text-indigo-100 leading-relaxed font-semibold">
+                    報紙、紙箱在回收時請務必拆開鋪平並綑綁；而殺蟲劑、髮膠罐等高壓瓶罐，若遇高溫易引爆，必須在空曠處完全排空內容物後再丟棄喔！
+                </p>
+            </div>
+
+            <!-- 操作按鈕 -->
+            <div class="grid grid-cols-2 gap-4">
+                <button id="restartBtn" class="py-4 bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 hover:from-pink-600 hover:to-indigo-700 text-white font-bold rounded-2xl border-2 border-pink-300/30 active:scale-95 transition-all">
+                    再挑戰一次
+                </button>
+                <button id="mainMenuBtn" class="py-4 bg-indigo-900 hover:bg-indigo-800 text-indigo-200 font-bold rounded-2xl active:scale-95 transition-all border-2 border-indigo-700">
+                    回到選單
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 腳本邏輯 -->
+    <script>
+        // --- Web Audio API 聲音合成器 ---
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioCtx();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // 播放合成音效
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'slice') {
+                    // 點擊對的垃圾，發出高亢的氣泡點擊聲
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'bomb') {
+                    // 點到錯的垃圾，發出重低音爆炸警報
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.linearRampToValueAtTime(30, now + 0.4);
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+                    
+                    const noiseOsc = audioCtx.createOscillator();
+                    const noiseGain = audioCtx.createGain();
+                    noiseOsc.type = 'square';
+                    noiseOsc.frequency.setValueAtTime(50, now);
+                    noiseOsc.frequency.linearRampToValueAtTime(10, now + 0.35);
+                    noiseOsc.connect(noiseGain);
+                    noiseGain.connect(audioCtx.destination);
+                    noiseGain.gain.setValueAtTime(0.25, now);
+                    noiseGain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                    noiseOsc.start(now);
+                    noiseOsc.stop(now + 0.35);
+                } else if (type === 'score') {
+                    // 連擊額外加分清脆音效
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'themeChange') {
+                    // 主題切換的提醒音
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(880, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                }
+            } catch (e) {
+                console.warn("Audio Context Error", e);
+            }
+        }
+
+        // --- STREAMING_CHUNK: Declaring exact Taiwan 7 official categories... ---
+        // 台灣標準 7 大精細垃圾分類定義
+        const CATEGORIES = {
+            PAPER_CONTAINER: { id: 'paper_container', name: '資源：紙類與紙容器', color: '#f59e0b', border: 'rgba(245, 158, 11, 0.8)' },
+            PLASTIC_CONTAINER: { id: 'plastic_container', name: '資源：塑膠容器', color: '#3b82f6', border: 'rgba(59, 130, 246, 0.8)' },
+            GLASS_METAL: { id: 'glass_metal', name: '資源：玻璃與金屬', color: '#06b6d4', border: 'rgba(6, 182, 212, 0.8)' },
+            SPECIAL_RECYCLABLE: { id: 'special_recyclable', name: '資源：特殊回收物', color: '#a855f7', border: 'rgba(168, 85, 247, 0.8)' },
+            PIG_FEED: { id: 'pig_feed', name: '廚餘：養豬廚餘', color: '#10b981', border: 'rgba(16, 185, 129, 0.8)' },
+            COMPOST: { id: 'compost', name: '廚餘：堆肥廚餘', color: '#84cc16', border: 'rgba(132, 204, 22, 0.8)' },
+            RESIDUAL: { id: 'residual', name: '一般垃圾', color: '#6b7280', border: 'rgba(107, 114, 128, 0.8)' }
+        };
+
+        // --- STREAMING_CHUNK: Setting up item definitions and customized drawings... ---
+        // 垃圾細項與繪製規則 (對齊台灣最新正確分類)
+        const TRASH_TYPES = [
+            // 資源：紙類與紙容器 (PAPER_CONTAINER)
+            { name: '舊報紙', cat: CATEGORIES.PAPER_CONTAINER, draw: drawNewspaper },
+            { name: '乾淨紙箱', cat: CATEGORIES.PAPER_CONTAINER, draw: drawBox },
+            { name: '鋁箔包飲料', cat: CATEGORIES.PAPER_CONTAINER, draw: drawDrinkBox },
+            { name: '免洗紙杯', cat: CATEGORIES.PAPER_CONTAINER, draw: drawPaperCup },
+            { name: '鮮乳紙盒', cat: CATEGORIES.PAPER_CONTAINER, draw: drawMilkCarton },
+            { name: '舊雜誌', cat: CATEGORIES.PAPER_CONTAINER, draw: drawMagazine },
+            { name: '紙漿蛋盒', cat: CATEGORIES.PAPER_CONTAINER, draw: drawEggCarton },
+
+            // 資源：塑膠容器 (PLASTIC_CONTAINER)
+            { name: '寶特瓶', cat: CATEGORIES.PLASTIC_CONTAINER, draw: drawPlasticBottle },
+            { name: '洗髮精空瓶', cat: CATEGORIES.PLASTIC_CONTAINER, draw: drawGlassBottleBlue },
+            { name: '免洗塑膠餐具', cat: CATEGORIES.PLASTIC_CONTAINER, draw: drawDirtyLunchboxClean },
+            { name: '優格塑膠杯', cat: CATEGORIES.PLASTIC_CONTAINER, draw: drawYogurtCup },
+            { name: '護髮乳空瓶', cat: CATEGORIES.PLASTIC_CONTAINER, draw: drawConditionerBottle },
+            { name: '寶特瓶蓋', cat: CATEGORIES.PLASTIC_CONTAINER, draw: drawBottleCap },
+            { name: '食用油空瓶', cat: CATEGORIES.PLASTIC_CONTAINER, draw: drawCookingOilBottle },
+
+            // 資源：玻璃與金屬 (GLASS_METAL)
+            { name: '易開金屬罐', cat: CATEGORIES.GLASS_METAL, draw: drawCan },
+            { name: '廢鐵罐', cat: CATEGORIES.GLASS_METAL, draw: drawIronCan },
+            { name: '玻璃空瓶', cat: CATEGORIES.GLASS_METAL, draw: drawGlassBottleGreen },
+            { name: '紅酒玻璃瓶', cat: CATEGORIES.GLASS_METAL, draw: drawWineBottle },
+            { name: '鋁箔烤盤', cat: CATEGORIES.GLASS_METAL, draw: drawAluminumTray },
+
+            // 資源：特殊回收物 (SPECIAL_RECYCLABLE)
+            { name: '廢乾電池', cat: CATEGORIES.SPECIAL_RECYCLABLE, draw: drawBattery },
+            { name: '廢日光燈管', cat: CATEGORIES.SPECIAL_RECYCLABLE, draw: drawFluorescentTube },
+            { name: '廢舊手機', cat: CATEGORIES.SPECIAL_RECYCLABLE, draw: drawOldPhone },
+            { name: '廢鍵盤', cat: CATEGORIES.SPECIAL_RECYCLABLE, draw: drawKeyboard },
+            { name: '破碎燈泡', cat: CATEGORIES.SPECIAL_RECYCLABLE, draw: drawBrokenBulb },
+
+            // 廚餘：養豬廚餘 (PIG_FEED)
+            { name: '剩菜剩飯碗', cat: CATEGORIES.PIG_FEED, draw: drawLeftovers },
+            { name: '熟豬肉片', cat: CATEGORIES.PIG_FEED, draw: drawCookedMeat },
+            { name: '剩拉麵條', cat: CATEGORIES.PIG_FEED, draw: drawNoodles },
+            { name: '熟水餃', cat: CATEGORIES.PIG_FEED, draw: drawDumpling },
+            { name: '白飯碗', cat: CATEGORIES.PIG_FEED, draw: drawRiceBowl },
+            { name: '魚骨頭', cat: CATEGORIES.PIG_FEED, draw: drawFishBone },
+            { name: '蝦殼廚餘', cat: CATEGORIES.PIG_FEED, draw: drawShrimpShell },
+
+            // 廚餘：堆肥廚餘 (COMPOST)
+            { name: '香蕉皮', cat: CATEGORIES.COMPOST, draw: drawBanana },
+            { name: '西瓜皮', cat: CATEGORIES.COMPOST, draw: drawWatermelonSkin },
+            { name: '蘋果核', cat: CATEGORIES.COMPOST, draw: drawAppleCore },
+            { name: '沖泡茶葉渣', cat: CATEGORIES.COMPOST, draw: drawTeaLeaves },
+            { name: '枯萎花草', cat: CATEGORIES.COMPOST, draw: drawTeaLeavesBrown },
+            { name: '橘子皮', cat: CATEGORIES.COMPOST, draw: drawOrangePeel },
+            { name: '咖啡渣', cat: CATEGORIES.COMPOST, draw: drawCoffeeGrounds },
+            { name: '雞蛋殼', cat: CATEGORIES.COMPOST, draw: drawEggshell },
+
+            // 一般垃圾 (RESIDUAL)
+            { name: '髒汙紙尿褲', cat: CATEGORIES.RESIDUAL, draw: drawDiaper },
+            { name: '髒污衛生紙', cat: CATEGORIES.RESIDUAL, draw: drawDirtyPaper },
+            { name: '髒污保麗龍餐盒', cat: CATEGORIES.RESIDUAL, draw: drawStyrofoamBoxDirty },
+            { name: '髒污塑膠袋', cat: CATEGORIES.RESIDUAL, draw: drawPlasticBagDirty },
+            { name: '嚼過的口香糖', cat: CATEGORIES.RESIDUAL, draw: drawGum },
+            { name: '高壓殺蟲劑罐', cat: CATEGORIES.RESIDUAL, draw: drawSprayCan },
+            { name: '安全帽', cat: CATEGORIES.RESIDUAL, draw: drawHelmet },
+            { name: '感熱紙收據', cat: CATEGORIES.RESIDUAL, draw: drawThermalReceipt },
+            { name: '過期藥袋', cat: CATEGORIES.RESIDUAL, draw: drawMedicinePack },
+            { name: '菸蒂', cat: CATEGORIES.RESIDUAL, draw: drawCigaretteButt }
+        ];
+
+        // --- STREAMING_CHUNK: Coding specific graphic drawers... ---
+        // 各種垃圾的 Canvas 繪製函式
+        function drawPlasticBottle(ctx, size) {
+            ctx.fillStyle = '#bae6fd';
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/4, -size/2, size/2, size, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(-size/8, -size/2 - 6, size/4, 6);
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(-size/4 + 1, -10, size/2 - 2, 20);
+        }
+
+        function drawCan(ctx, size) {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/3, -size/2, size/1.5, size, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(-size/6, -size/2 - 3, size/3, 3);
+            ctx.beginPath();
+            ctx.arc(0, -size/3, 5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        function drawGlassBottleGreen(ctx, size) {
+            ctx.fillStyle = '#a7f3d0';
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/4, size/2);
+            ctx.lineTo(size/4, size/2);
+            ctx.lineTo(size/4, -size/6);
+            ctx.lineTo(size/8, -size/2);
+            ctx.lineTo(-size/8, -size/2);
+            ctx.lineTo(-size/4, -size/6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawGlassBottleBlue(ctx, size) {
+            ctx.fillStyle = '#e0f2fe';
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/4, -size/2, size/2, size, 12);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(-size/6, -size/2 - 5, size/3, 5);
+        }
+
+        function drawMilkCarton(ctx, size) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/3, size/2);
+            ctx.lineTo(size/3, size/2);
+            ctx.lineTo(size/3, -size/6);
+            ctx.lineTo(0, -size/2);
+            ctx.lineTo(-size/3, -size/6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#60a5fa';
+            ctx.beginPath();
+            ctx.arc(0, 0, 7, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        function drawDrinkBox(ctx, size) {
+            ctx.fillStyle = '#fca5a5';
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/3, -size/2.5, size/1.5, size/1.25, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(5, -size/2.5);
+            ctx.lineTo(15, -size/2);
+            ctx.stroke();
+        }
+
+        function drawIronCan(ctx, size) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/4, -size/2.5, size/2, size/1.25, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#cbd5e1';
+            for (let y = -size/5; y <= size/5; y += 8) {
+                ctx.beginPath();
+                ctx.moveTo(-size/4 + 1, y);
+                ctx.lineTo(size/4 - 1, y);
+                ctx.stroke();
+            }
+        }
+
+        // --- STREAMING_CHUNK: Coding general refuse and kitchen waste drawings... ---
+        function drawPlasticBagDirty(ctx, size) {
+            ctx.fillStyle = 'rgba(107, 114, 128, 0.4)';
+            ctx.strokeStyle = '#4b5563';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/3, -size/3);
+            ctx.quadraticCurveTo(-size/2, -size/2, -size/3, -size/2);
+            ctx.lineTo(-size/4, -size/3);
+            ctx.lineTo(size/4, -size/3);
+            ctx.lineTo(size/3, -size/2);
+            ctx.quadraticCurveTo(size/2, -size/2, size/3, -size/3);
+            ctx.lineTo(size/3, size/3);
+            ctx.quadraticCurveTo(0, size/2, -size/3, size/3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // 髒污斑點
+            ctx.fillStyle = '#78350f';
+            ctx.beginPath();
+            ctx.arc(-5, 0, 4, 0, Math.PI*2);
+            ctx.arc(10, 10, 3, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        function drawBox(ctx, size) {
+            ctx.fillStyle = '#d97706';
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.rect(-size/2, -size/3, size, size/1.5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#b45309';
+            ctx.beginPath();
+            ctx.moveTo(0, -size/3);
+            ctx.lineTo(0, size/3);
+            ctx.stroke();
+        }
+
+        function drawNewspaper(ctx, size) {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.rect(-size/2.2, -size/3, size/1.1, size/1.5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            for(let y = -size/4; y <= size/4; y += 8) {
+                ctx.beginPath();
+                ctx.moveTo(-size/3, y);
+                ctx.lineTo(size/3, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawPaperCup(ctx, size) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/3, -size/2.5);
+            ctx.lineTo(size/3, -size/2.5);
+            ctx.lineTo(size/4, size/2.5);
+            ctx.lineTo(-size/4, size/2.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawStyrofoamBoxDirty(ctx, size) {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-size/2, -size/3, size, size/1.5, 10);
+            ctx.fill();
+            ctx.stroke();
+            // 髒污斑點
+            ctx.fillStyle = '#854d0e';
+            ctx.beginPath();
+            ctx.arc(-size/4, 0, 5, 0, Math.PI*2);
+            ctx.arc(size/3, -5, 4, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        function drawLeftovers(ctx, size) {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, size/2, 0, Math.PI);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(-10, -5, 10, 0, Math.PI*2);
+            ctx.fillStyle = '#eab308';
+            ctx.arc(5, -8, 8, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        function drawCookedMeat(ctx, size) {
+            ctx.fillStyle = '#b91c1c';
+            ctx.strokeStyle = '#fca5a5';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/2.5, -size/4, size/1.25, size/2, 12);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#fca5a5';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-size/3, 0);
+            ctx.quadraticCurveTo(0, -10, size/3, 0);
+            ctx.stroke();
+        }
+
+        function drawDumpling(ctx, size) {
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#ca8a04';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, size/2.5, Math.PI, 0);
+            ctx.bezierCurveTo(size/4, size/8, -size/4, size/8, -size/2.5, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawNoodles(ctx, size) {
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let i = -size/2.5; i <= size/2.5; i += 6) {
+                ctx.moveTo(i, -size/3);
+                ctx.bezierCurveTo(i - 4, -size/10, i + 4, size/10, i, size/3);
+            }
+            ctx.stroke();
+        }
+
+        function drawBanana(ctx, size) {
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#eab308';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, size/2, 0.2, Math.PI - 0.2);
+            ctx.quadraticCurveTo(0, size/4, -size/2, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(-size/2 - 2, -2, 5, 5);
+        }
+
+        function drawAppleCore(ctx, size) {
+            ctx.fillStyle = '#fca5a5';
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, -size/3, size/3, Math.PI, 0);
+            ctx.lineTo(size/10, size/3);
+            ctx.arc(0, size/3, size/3, 0, Math.PI);
+            ctx.lineTo(-size/10, -size/3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#78350f';
+            ctx.beginPath();
+            ctx.moveTo(0, -size/3);
+            ctx.lineTo(2, -size/2);
+            ctx.stroke();
+        }
+
+        // --- STREAMING_CHUNK: Coding safety helmet, dangerous products, compost, and batteries... ---
+        function drawWatermelonSkin(ctx, size) {
+            ctx.strokeStyle = '#15803d';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(0, -5, size/2.2, 0.1, Math.PI - 0.1);
+            ctx.stroke();
+            ctx.fillStyle = '#f87171';
+            ctx.beginPath();
+            ctx.arc(0, -5, size/2.5, 0.2, Math.PI - 0.2);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawTeaLeaves(ctx, size) {
+            ctx.fillStyle = '#1e3a1e';
+            ctx.strokeStyle = '#14532d';
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < 3; i++) {
+                ctx.save();
+                ctx.translate((i - 1) * 10, (i % 2 === 0 ? 5 : -5));
+                ctx.rotate(i * 0.5);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawTeaLeavesBrown(ctx, size) {
+            ctx.fillStyle = '#78350f';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < 3; i++) {
+                ctx.save();
+                ctx.translate((i - 1) * 10, (i % 2 === 0 ? 5 : -5));
+                ctx.rotate(i * 0.5);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawBattery(ctx, size) {
+            ctx.fillStyle = '#f59e0b';
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/4, -size/2, size/2, size, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-size/8, -size/2 - 4, size/4, 4);
+            ctx.strokeStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(-5, -5); ctx.lineTo(5, 5);
+            ctx.moveTo(5, -5); ctx.lineTo(-5, 5);
+            ctx.stroke();
+        }
+
+        function drawFluorescentTube(ctx, size) {
+            ctx.fillStyle = '#f1f5f9';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/2.5, -size/12, size/1.25, size/6, 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(-size/2.5, -size/12, 3, size/6);
+            ctx.fillRect(size/2.5 - 3, -size/12, 3, size/6);
+        }
+
+        function drawSprayCan(ctx, size) {
+            ctx.fillStyle = '#ef4444';
+            ctx.strokeStyle = '#991b1b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/4, -size/3, size/2, size/1.3, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#d1d5db';
+            ctx.fillRect(-size/12, -size/3 - 8, size/6, 8);
+            // 繪製高壓瓶標誌
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 6, 0, Math.PI*2);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-2, -2, 4, 4);
+        }
+
+        function drawHelmet(ctx, size) {
+            // 安全帽（複合材質）
+            ctx.fillStyle = '#f97316';
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, size/2, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // 帶子
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/2 + 5, 0);
+            ctx.lineTo(0, size/3);
+            ctx.lineTo(size/2 - 5, 0);
+            ctx.stroke();
+        }
+
+        function drawGum(ctx, size) {
+            // 嚼過的口香糖 (黏答答粉紅色塊)
+            ctx.fillStyle = '#f472b6';
+            ctx.strokeStyle = '#db2777';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/3, 0);
+            ctx.quadraticCurveTo(-size/4, -size/3, 0, -size/4);
+            ctx.quadraticCurveTo(size/4, -size/3, size/3, 0);
+            ctx.quadraticCurveTo(size/5, size/4, 0, size/5);
+            ctx.quadraticCurveTo(-size/4, size/4, -size/3, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawDiaper(ctx, size) {
+            ctx.fillStyle = '#f3f4f6';
+            ctx.strokeStyle = '#d1d5db';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/2, -size/3);
+            ctx.lineTo(size/2, -size/3);
+            ctx.lineTo(size/3, size/3);
+            ctx.quadraticCurveTo(0, size/4, -size/3, size/3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ca8a04';
+            ctx.beginPath();
+            ctx.arc(-5, 5, 4, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        function drawDirtyPaper(ctx, size) {
+            ctx.fillStyle = '#e5e7eb';
+            ctx.strokeStyle = '#9ca3af';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/2, 0);
+            ctx.lineTo(-size/3, -size/3);
+            ctx.lineTo(0, -size/2);
+            ctx.lineTo(size/3, -size/3);
+            ctx.lineTo(size/2, 0);
+            ctx.lineTo(size/3, size/3);
+            ctx.lineTo(-size/4, size/2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawDirtyLunchboxClean(ctx, size) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/2.2, -size/3.2, size/1.1, size/1.6, 6);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawMagazine(ctx, size) {
+            ctx.fillStyle = '#fde68a';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/2.5, -size/2.2, size/1.25, size/1.1, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(-size/3, -size/4, size/1.5, size/8);
+            ctx.fillStyle = '#92400e';
+            ctx.font = `bold ${size/8}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('雜誌', 0, size/10);
+        }
+
+        function drawEggCarton(ctx, size) {
+            ctx.fillStyle = '#d6d3d1';
+            ctx.strokeStyle = '#78716c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/2, -size/3, size, size/1.5, 6);
+            ctx.fill();
+            ctx.stroke();
+            for (let i = -1; i <= 1; i++) {
+                ctx.beginPath();
+                ctx.ellipse(i * size/5, 0, size/7, size/9, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        function drawYogurtCup(ctx, size) {
+            ctx.fillStyle = '#fce7f3';
+            ctx.strokeStyle = '#ec4899';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/3, size/3);
+            ctx.lineTo(-size/4, -size/3);
+            ctx.lineTo(size/4, -size/3);
+            ctx.lineTo(size/3, size/3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f472b6';
+            ctx.fillRect(-size/4, -size/3 - 4, size/2, 4);
+        }
+
+        function drawConditionerBottle(ctx, size) {
+            ctx.fillStyle = '#f3e8ff';
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/4, -size/2, size/2, size, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#9333ea';
+            ctx.fillRect(-size/6, -size/2 - 6, size/3, 6);
+            ctx.fillStyle = '#c084fc';
+            ctx.fillRect(-size/5, -5, size/2.5, size/4);
+        }
+
+        function drawBottleCap(ctx, size) {
+            ctx.fillStyle = '#ef4444';
+            ctx.strokeStyle = '#b91c1c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, size/3, size/5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#fca5a5';
+            for (let i = -2; i <= 2; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 5, -size/6);
+                ctx.lineTo(i * 5, size/6);
+                ctx.stroke();
+            }
+        }
+
+        function drawWineBottle(ctx, size) {
+            ctx.fillStyle = '#1e3a5f';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/5, size/2);
+            ctx.lineTo(size/5, size/2);
+            ctx.lineTo(size/6, -size/6);
+            ctx.lineTo(size/10, -size/2);
+            ctx.lineTo(-size/10, -size/2);
+            ctx.lineTo(-size/6, -size/6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawAluminumTray(ctx, size) {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/2, -size/4, size, size/2, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.moveTo(-size/2.5, 0); ctx.lineTo(size/2.5, 0);
+            ctx.moveTo(0, -size/5); ctx.lineTo(0, size/5);
+            ctx.stroke();
+        }
+
+        function drawOldPhone(ctx, size) {
+            ctx.fillStyle = '#374151';
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/3.5, -size/2, size/1.75, size, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#1f2937';
+            ctx.fillRect(-size/4.5, -size/2.5, size/2.25, size/1.4);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(-size/12, size/3, size/6, 3);
+        }
+
+        function drawKeyboard(ctx, size) {
+            ctx.fillStyle = '#4b5563';
+            ctx.strokeStyle = '#1f2937';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/1.8, -size/4, size/0.9, size/2, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#9ca3af';
+            for (let r = 0; r < 2; r++) {
+                for (let c = 0; c < 5; c++) {
+                    ctx.fillRect(-size/2.5 + c * 12, -size/8 + r * 10, 8, 6);
+                }
+            }
+        }
+
+        function drawFishBone(ctx, size) {
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-size/3, 0);
+            ctx.lineTo(size/3, 0);
+            ctx.stroke();
+            for (let i = -1; i <= 1; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 12, 0);
+                ctx.lineTo(i * 12 + (i > 0 ? 8 : -8), -12);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(i * 12, 0);
+                ctx.lineTo(i * 12 + (i > 0 ? 8 : -8), 12);
+                ctx.stroke();
+            }
+        }
+
+        function drawRiceBowl(ctx, size) {
+            ctx.fillStyle = '#fef3c7';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, size/6, size/2.5, Math.PI, 0);
+            ctx.lineTo(size/2.5, size/6);
+            ctx.stroke();
+            ctx.fill();
+            ctx.fillStyle = '#f5f5f4';
+            ctx.beginPath();
+            ctx.ellipse(0, size/8, size/3, size/8, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawOrangePeel(ctx, size) {
+            ctx.fillStyle = '#fb923c';
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, size/2.5, 0.2, Math.PI * 2 - 0.2);
+            ctx.lineTo(0, size/4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fdba74';
+            ctx.beginPath();
+            ctx.arc(-5, -5, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawCoffeeGrounds(ctx, size) {
+            ctx.fillStyle = '#78350f';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/3, -size/4, size/1.5, size/2, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#92400e';
+            [[-10,-4],[6,2],[-4,6],[12,-2],[-14,4],[0,-8],[8,8],[-8,0]].forEach(([dx, dy]) => {
+                ctx.beginPath();
+                ctx.arc(dx, dy, 2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawEggshell(ctx, size) {
+            ctx.fillStyle = '#fafaf9';
+            ctx.strokeStyle = '#d6d3d1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-size/4, size/4);
+            ctx.quadraticCurveTo(0, -size/3, size/4, size/4);
+            ctx.stroke();
+            ctx.fill();
+            ctx.fillStyle = '#e7e5e4';
+            ctx.beginPath();
+            ctx.arc(5, 0, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawThermalReceipt(ctx, size) {
+            ctx.fillStyle = '#fafafa';
+            ctx.strokeStyle = '#a3a3a3';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/4, -size/2, size/2, size, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#737373';
+            ctx.font = `${size/10}px monospace`;
+            ctx.textAlign = 'center';
+            for (let i = -2; i <= 2; i++) {
+                ctx.fillText('|||||', 0, i * 10);
+            }
+            ctx.fillStyle = '#ef4444';
+            ctx.font = `bold ${size/9}px sans-serif`;
+            ctx.fillText('不可回收', 0, size/3);
+        }
+
+        function drawMedicinePack(ctx, size) {
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#ca8a04';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/2.5, -size/3, size/1.25, size/1.5, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(-size/4, -size/8, size/2, size/6);
+            ctx.fillStyle = '#854d0e';
+            ctx.font = `bold ${size/10}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('藥', 0, size/6);
+        }
+
+        function drawCigaretteButt(ctx, size) {
+            ctx.fillStyle = '#f5f5f4';
+            ctx.strokeStyle = '#d4d4d4';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/8, -size/2, size/4, size * 0.7, 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.ellipse(0, size/3, size/6, size/10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#57534e';
+            ctx.fillRect(-size/12, size/4, size/6, size/8);
+        }
+
+        function drawShrimpShell(ctx, size) {
+            ctx.fillStyle = '#fecaca';
+            ctx.strokeStyle = '#f87171';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, size/2.5, size/4, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#ef4444';
+            for (let i = 0; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo(-size/3 + i * 10, -5);
+                ctx.lineTo(-size/4 + i * 10, 8);
+                ctx.stroke();
+            }
+        }
+
+        function drawCookingOilBottle(ctx, size) {
+            ctx.fillStyle = '#fef9c3';
+            ctx.strokeStyle = '#eab308';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-size/4, -size/2, size/2, size, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ca8a04';
+            ctx.fillRect(-size/8, -size/2 - 5, size/4, 5);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.ellipse(0, 5, size/6, size/5, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawBrokenBulb(ctx, size) {
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#a16207';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, -size/6, size/4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(-size/8, size/8, size/4, size/4);
+            ctx.strokeStyle = '#ef4444';
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(-size/4, size/4);
+            ctx.lineTo(size/4, size/2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // --- Canvas 風格 UI 圖示（與遊戲內垃圾繪製一致） ---
+        function drawUIIcon(ctx, type, size, color) {
+            const s = size;
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = color;
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color + '44';
+            ctx.lineWidth = Math.max(2, s / 18);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            switch (type) {
+                case 'recycle':
+                    for (let i = 0; i < 3; i++) {
+                        ctx.save();
+                        ctx.rotate((i * Math.PI * 2) / 3);
+                        ctx.beginPath();
+                        ctx.moveTo(0, -s * 0.28);
+                        ctx.lineTo(s * 0.12, -s * 0.08);
+                        ctx.lineTo(0, -s * 0.02);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.moveTo(s * 0.1, -s * 0.1);
+                        ctx.lineTo(s * 0.22, -s * 0.22);
+                        ctx.lineTo(s * 0.14, -s * 0.3);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                    ctx.beginPath();
+                    ctx.arc(0, 0, s * 0.3, 0, Math.PI * 2);
+                    ctx.stroke();
+                    break;
+                case 'bullseye':
+                    ctx.beginPath(); ctx.arc(0, 0, s * 0.32, 0, Math.PI * 2); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(0, 0, s * 0.18, 0, Math.PI * 2); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(0, 0, s * 0.06, 0, Math.PI * 2); ctx.fill();
+                    break;
+                case 'pointer':
+                    ctx.beginPath();
+                    ctx.moveTo(0, -s * 0.35);
+                    ctx.lineTo(s * 0.2, s * 0.15);
+                    ctx.lineTo(s * 0.05, s * 0.05);
+                    ctx.lineTo(-s * 0.05, s * 0.35);
+                    ctx.lineTo(-s * 0.12, s * 0.02);
+                    ctx.lineTo(-s * 0.22, s * 0.12);
+                    ctx.closePath();
+                    ctx.fill(); ctx.stroke();
+                    break;
+                case 'hand-open':
+                    ctx.beginPath();
+                    ctx.roundRect(-s * 0.22, -s * 0.05, s * 0.44, s * 0.28, 6);
+                    ctx.fill(); ctx.stroke();
+                    for (let i = -1; i <= 1; i++) {
+                        ctx.fillRect(i * s * 0.12 - s * 0.04, -s * 0.32, s * 0.08, s * 0.22);
+                    }
+                    ctx.fillRect(s * 0.14, -s * 0.26, s * 0.08, s * 0.16);
+                    break;
+                case 'bomb':
+                    ctx.fillStyle = '#f87171';
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.beginPath(); ctx.arc(0, s * 0.05, s * 0.26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.beginPath(); ctx.moveTo(0, -s * 0.22); ctx.lineTo(s * 0.08, -s * 0.35); ctx.stroke();
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.beginPath(); ctx.arc(s * 0.1, -s * 0.38, s * 0.05, 0, Math.PI * 2); ctx.fill();
+                    break;
+                case 'heart-crack':
+                    ctx.fillStyle = '#f472b6';
+                    ctx.strokeStyle = '#ec4899';
+                    ctx.beginPath();
+                    ctx.moveTo(0, s * 0.28);
+                    ctx.bezierCurveTo(-s * 0.35, -s * 0.05, -s * 0.35, -s * 0.35, 0, -s * 0.12);
+                    ctx.bezierCurveTo(s * 0.35, -s * 0.35, s * 0.35, -s * 0.05, 0, s * 0.28);
+                    ctx.fill(); ctx.stroke();
+                    ctx.strokeStyle = '#fff';
+                    ctx.beginPath(); ctx.moveTo(-s * 0.05, -s * 0.05); ctx.lineTo(s * 0.08, s * 0.1); ctx.stroke();
+                    break;
+                case 'flag':
+                    ctx.strokeStyle = color;
+                    ctx.beginPath(); ctx.moveTo(-s * 0.2, -s * 0.3); ctx.lineTo(-s * 0.2, s * 0.32); ctx.stroke();
+                    ctx.fillStyle = color + '99';
+                    ctx.beginPath();
+                    ctx.moveTo(-s * 0.2, -s * 0.3);
+                    ctx.lineTo(s * 0.22, -s * 0.15);
+                    ctx.lineTo(-s * 0.2, 0);
+                    ctx.closePath();
+                    ctx.fill(); ctx.stroke();
+                    break;
+                case 'eye':
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, s * 0.3, s * 0.18, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.beginPath(); ctx.arc(0, 0, s * 0.08, 0, Math.PI * 2); ctx.fill();
+                    break;
+                case 'clock':
+                    ctx.beginPath(); ctx.arc(0, 0, s * 0.28, 0, Math.PI * 2); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s * 0.15); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s * 0.12, s * 0.05); ctx.stroke();
+                    break;
+                case 'trophy':
+                    ctx.strokeStyle = color;
+                    ctx.fillStyle = color + '55';
+                    ctx.beginPath();
+                    ctx.moveTo(-s * 0.12, -s * 0.28);
+                    ctx.lineTo(s * 0.12, -s * 0.28);
+                    ctx.lineTo(s * 0.08, s * 0.02);
+                    ctx.lineTo(-s * 0.08, s * 0.02);
+                    ctx.closePath();
+                    ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(-s * 0.18, -s * 0.2); ctx.quadraticCurveTo(-s * 0.28, -s * 0.05, -s * 0.12, s * 0.02); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(s * 0.18, -s * 0.2); ctx.quadraticCurveTo(s * 0.28, -s * 0.05, s * 0.12, s * 0.02); ctx.stroke();
+                    ctx.fillRect(-s * 0.14, s * 0.08, s * 0.28, s * 0.06);
+                    ctx.fillRect(-s * 0.06, s * 0.14, s * 0.12, s * 0.1);
+                    break;
+                case 'text-size':
+                    ctx.font = `bold ${s * 0.42}px "Noto Sans TC", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = color;
+                    ctx.shadowBlur = 0;
+                    ctx.fillText('Aa', 0, 0);
+                    ctx.shadowBlur = 12;
+                    break;
+                case 'check':
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = Math.max(2.5, s / 14);
+                    ctx.beginPath();
+                    ctx.moveTo(-s * 0.2, 0);
+                    ctx.lineTo(-s * 0.04, s * 0.18);
+                    ctx.lineTo(s * 0.22, -s * 0.16);
+                    ctx.stroke();
+                    break;
+                case 'cross':
+                    ctx.strokeStyle = '#f87171';
+                    ctx.beginPath();
+                    ctx.moveTo(-s * 0.15, -s * 0.15); ctx.lineTo(s * 0.15, s * 0.15);
+                    ctx.moveTo(s * 0.15, -s * 0.15); ctx.lineTo(-s * 0.15, s * 0.15);
+                    ctx.stroke();
+                    break;
+            }
+            ctx.shadowBlur = 0;
+        }
+
+        function renderCanvasIcon(canvas, iconType, options = {}) {
+            if (!canvas) return;
+            const displaySize = canvas.classList.contains('tutorial-icon-canvas') ? 72 : 20;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.floor(displaySize * dpr);
+            canvas.height = Math.floor(displaySize * dpr);
+            canvas.style.width = displaySize + 'px';
+            canvas.style.height = displaySize + 'px';
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, displaySize, displaySize);
+            ctx.save();
+            ctx.translate(displaySize / 2, displaySize / 2);
+            if (options.blueprint) {
+                options.blueprint.draw(ctx, displaySize * 0.78);
+            } else {
+                drawUIIcon(ctx, iconType, displaySize * 0.9, options.color || '#fbbf24');
+            }
+            ctx.restore();
+        }
+
+        function initAllHintIcons() {
+            document.querySelectorAll('.hint-icon-canvas[data-icon]').forEach(canvas => {
+                renderCanvasIcon(canvas, canvas.dataset.icon, { color: canvas.dataset.color || '#fbbf24' });
+            });
+        }
+
+        function renderTutorialStepIcon(step) {
+            const canvas = document.getElementById('tutorialIconCanvas');
+            if (!canvas) return;
+            if (step.itemName) {
+                renderCanvasIcon(canvas, null, { blueprint: getTutorialBlueprint(step.itemName) });
+            } else {
+                renderCanvasIcon(canvas, step.iconType, { color: step.iconColor || '#fbbf24' });
+            }
+        }
+
+        // --- STREAMING_CHUNK: Setting up knowledge base... ---
+        // 環保科普冷知識庫 (遵循台灣規範)
+        const TRASH_KNOWLEDGE = [
+            "報紙、紙箱在回收前請務必【拆開鋪平並綑綁】；而紙餐具、鋁箔包請【倒空沖洗後壓扁】！",
+            "寶特瓶、洗髮精瓶等塑膠容器回收前，請先去除瓶蓋、吸管及外包膠膜，沖洗後壓扁！",
+            "鐵鋁罐與玻璃空瓶回收前應先沖洗乾淨。若有玻璃碎片，請用報紙妥善包覆並註明，防割傷清潔隊員！",
+            "乾電池、廢日光燈管、廢家電屬於特殊回收物，應單獨分開收集，不可直接混入一般垃圾或普通資源回收！",
+            "高壓殺蟲劑罐、髮膠罐屬於易引爆危險物品，丟棄前必須在空曠處排空內容物，以防清潔車壓縮時爆炸！",
+            "衛生紙、紙尿布、嚼過的口香糖、安全帽（複合材質）、髒污的保麗龍或塑膠袋都屬於「一般垃圾（不可回收）」！",
+            "果皮、茶渣、花草、中藥渣屬於「堆肥廚餘」；剩菜剩飯、肉類、魚蝦等則屬於「養豬廚餘」！"
+        ];
+
+        // --- 遊戲引擎核心變數 ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 遊戲狀態控制
+        let gameState = 'START'; // START, PLAYING, PAUSED, GAME_OVER
+        let gameDifficulty = 'BASIC'; // BASIC, ADVANCED
+        let score = 0;
+        let lives = 3;
+        let highScore = parseInt(localStorage.getItem('trash_ninja_highscore') || '0', 10);
+
+        // 連擊(Combo)系統 (點擊判定)
+        let comboCount = 0;
+        let lastCutTime = 0;
+        const COMBO_TIMEOUT = 1200; // 毫秒內連續點對算 combo
+
+        // 主題系統變數
+        let currentTheme = null;
+        const THEME_DURATION = 9500; // 每 9.5 秒切換一次主題
+        let themeTimeLeft = THEME_DURATION;
+        let lastThemeChangeTime = 0;
+
+        // 局時限（90 秒）
+        const GAME_TIME_LIMIT = 90000;
+        let gameSessionStart = 0;
+        let gameTotalPausedMs = 0;
+        let gamePausedAt = 0;
+
+        // 拋出物與粒子陣列
+        let items = [];
+        let particles = [];
+        let clickRipples = []; // 點擊漣漪動畫效果
+        let sessionMistakes = []; // 本局錯題紀錄
+        let sessionCorrect = 0;
+        let sessionWrong = 0;
+        let themeAlertTimeout = null;
+
+        // 使用者設定
+        let soundEnabled = localStorage.getItem('trash_sound') !== 'off';
+        let hapticEnabled = localStorage.getItem('trash_haptic') !== 'off';
+        let fontScale = parseFloat(localStorage.getItem('trash_font_scale') || '1');
+        fontScale = Math.min(1.6, Math.max(0.8, fontScale));
+        let highContrastEnabled = localStorage.getItem('trash_high_contrast') === 'on';
+
+        // 易混淆測驗題庫
+        const CONFUSION_QUIZ = [
+            { q: '「衛生紙」應該丟去哪裡？', options: ['紙類與紙容器', '一般垃圾'], answer: 1, tip: '衛生紙遇水即溶且已汙染，屬一般垃圾，不可回收！' },
+            { q: '「香蕉皮」屬於哪種廚餘？', options: ['養豬廚餘', '堆肥廚餘'], answer: 1, tip: '果皮、茶渣屬堆肥廚餘；剩菜飯、肉類才屬養豬廚餘。' },
+            { q: '「感熱紙收據」可以回收嗎？', options: ['紙類與紙容器', '一般垃圾'], answer: 1, tip: '感熱紙含化學藥劑，外觀像紙但屬一般垃圾！' },
+            { q: '「寶特瓶」屬於哪一類？', options: ['塑膠容器', '玻璃與金屬'], answer: 0, tip: '寶特瓶是塑膠容器，回收前請去蓋、壓扁並沖洗。' },
+            { q: '「剩菜剩飯」屬於哪種廚餘？', options: ['養豬廚餘', '堆肥廚餘'], answer: 0, tip: '熟食、肉類、飯麵屬養豬廚餘，不是堆肥廚餘。' },
+            { q: '「髒污保麗龍餐盒」怎麼丟？', options: ['塑膠容器', '一般垃圾'], answer: 1, tip: '沾油污的保麗龍無法回收，請丟一般垃圾。' },
+            { q: '「廢乾電池」屬於？', options: ['特殊回收物', '一般垃圾'], answer: 0, tip: '電池含重金屬，必須單獨回收，不可混入一般垃圾。' },
+            { q: '「免洗紙杯」洗淨後屬於？', options: ['紙類與紙容器', '一般垃圾'], answer: 0, tip: '紙杯、鋁箔包等紙容器需倒空沖洗後才可回收。' }
+        ];
+        let quizIndex = 0;
+        let quizRound = [];
+        let quizAnswered = false;
+
+        // 難度與拋出設定
+        let spawnInterval = 2300; 
+        let lastSpawnTime = 0;
+        let gameSpeedMultiplier = 0.65; // 慢速更友善
+
+        // --- 初始化與調整視窗大小 ---
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- STREAMING_CHUNK: Coding item generation with custom target bias logic... ---
+        // --- 類別定義：垃圾物件 (Item) ---
+        class TrashItem {
+            constructor(forceCategory = null, options = {}) {
+                let blueprint = options.blueprint || null;
+                
+                // 優先選擇當下被指令（主題目標）的垃圾！(基礎關65%、進階關50%機率生成目標項目)
+                if (!blueprint && forceCategory) {
+                    const matchedBlueprints = TRASH_TYPES.filter(t => t.cat.id === forceCategory.id);
+                    if (matchedBlueprints.length > 0) {
+                        blueprint = matchedBlueprints[Math.floor(Math.random() * matchedBlueprints.length)];
+                    }
+                }
+                
+                // 如果沒有指定，隨機挑選
+                if (!blueprint) {
+                    blueprint = TRASH_TYPES[Math.floor(Math.random() * TRASH_TYPES.length)];
+                }
+
+                this.name = blueprint.name;
+                this.cat = blueprint.cat;
+                this.drawFunc = blueprint.draw;
+                this.isTutorialItem = !!options.tutorial;
+
+                // 放大物件尺寸，方便識別與觸控
+                this.size = Math.min(canvas.width, canvas.height) * (options.tutorial ? 0.13 : 0.11); 
+                if (this.size < 75) this.size = 75;
+                if (this.size > 130) this.size = 130;
+
+                // 物理起點
+                this.x = options.centered ? canvas.width * 0.5 : canvas.width * (0.15 + Math.random() * 0.7);
+                this.y = canvas.height + this.size;
+
+                // 慢速度飄浮初速（教學模式更慢）
+                const peakY = canvas.height * (options.tutorial ? 0.42 : (0.2 + Math.random() * 0.35)); 
+                const speedMul = options.tutorial ? 0.32 : gameSpeedMultiplier;
+                const gravity = 0.1 * speedMul; 
+                const distanceY = this.y - peakY;
+                this.vy = -Math.sqrt(2 * gravity * distanceY);
+                
+                // 橫向飄移速度
+                const targetX = canvas.width / 2;
+                const timeToPeak = -this.vy / gravity;
+                this.vx = options.centered ? 0 : (targetX - this.x) / (timeToPeak * 2.3) + (Math.random() - 0.5) * 0.8;
+
+                // 自轉速度
+                this.angle = Math.random() * Math.PI * 2;
+                this.rotationSpeed = options.tutorial ? 0.004 : (Math.random() - 0.5) * 0.015;
+
+                // 狀態
+                this.sliced = false;
+                this.halfOffset = 0; 
+                this.gravity = gravity;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.angle += this.rotationSpeed;
+
+                if (this.sliced) {
+                    this.halfOffset += 4;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                // 根據修行難度決定外框發光顏色 (進階關卡一律使用中性灰色)
+                const isAdvanced = (gameDifficulty === 'ADVANCED');
+                const glowColor = isAdvanced ? 'rgba(241, 245, 249, 0.5)' : this.cat.color;
+                const borderColor = isAdvanced ? 'rgba(241, 245, 249, 0.7)' : this.cat.border;
+
+                ctx.shadowBlur = this.sliced ? 0 : 25;
+                ctx.shadowColor = glowColor;
+
+                if (!this.sliced) {
+                    // 教學目標額外脈衝光圈
+                    if (this.isTutorialItem) {
+                        const pulse = 0.85 + Math.sin(Date.now() / 280) * 0.15;
+                        ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, (this.size / 1.35) * pulse, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    // 繪製發光外框
+                    ctx.strokeStyle = borderColor;
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size / 1.6, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+
+                    // 繪製圖形本體
+                    this.drawFunc(ctx, this.size);
+
+                    // --- 文字標籤 (常駐不旋轉) ---
+                    ctx.save();
+                    ctx.rotate(-this.angle); // 抵消父層旋轉
+                    
+                    const labelText = this.name;
+                    const labelFontSize = Math.round(15 * fontScale);
+                    ctx.font = `bold ${labelFontSize}px "Noto Sans TC", sans-serif`;
+                    const textWidth = ctx.measureText(labelText).width;
+                    const bgWidth = textWidth + 18;
+                    const bgHeight = 28;
+                    
+                    // 繪製靛紫底外框
+                    ctx.fillStyle = 'rgba(30, 27, 75, 0.92)';
+                    ctx.strokeStyle = isAdvanced ? '#818cf8' : this.cat.color;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.roundRect(-bgWidth / 2, this.size / 1.35, bgWidth, bgHeight, 6);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    // 繪製中文名字
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(labelText, 0, this.size / 1.35 + bgHeight / 2);
+                    ctx.restore();
+                } else {
+                    // 已點對：切為兩半拋飛
+                    ctx.shadowBlur = 0;
+                    
+                    // 左側切片
+                    ctx.save();
+                    ctx.translate(-this.halfOffset, -this.halfOffset/2);
+                    ctx.rotate(-this.halfOffset * 0.01);
+                    ctx.beginPath();
+                    ctx.rect(-this.size, -this.size, this.size, this.size * 2);
+                    ctx.clip();
+                    this.drawFunc(ctx, this.size);
+                    ctx.restore();
+
+                    // 右側切片
+                    ctx.save();
+                    ctx.translate(this.halfOffset, this.halfOffset/2);
+                    ctx.rotate(this.halfOffset * 0.01);
+                    ctx.beginPath();
+                    ctx.rect(0, -this.size, this.size, this.size * 2);
+                    ctx.clip();
+                    this.drawFunc(ctx, this.size);
+                    ctx.restore();
+
+                    // 正確標誌
+                    ctx.save();
+                    ctx.translate(0, -this.size / 1.4);
+                    drawUIIcon(ctx, 'check', this.size * 0.32, '#34d399');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `bold ${Math.round(14 * fontScale)}px "Noto Sans TC", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.cat.name, 0, this.size * 0.22);
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            // 點擊碰撞偵測
+            checkClick(px, py) {
+                if (this.sliced) return false;
+                const dx = this.x - px;
+                const dy = this.y - py;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                return distance < (this.size * 0.95);
+            }
+        }
+
+        // --- STREAMING_CHUNK: Coding particle systems and click reactions... ---
+        // 點擊產生的水波漣漪
+        class ClickRipple {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.radius = 5;
+                this.maxRadius = 55;
+                this.alpha = 1.0;
+                this.life = 1.0;
+            }
+
+            update() {
+                this.radius += 3.5;
+                this.alpha = 1 - (this.radius / this.maxRadius);
+                this.life = this.alpha;
+            }
+
+            draw() {
+                if (this.life <= 0) return;
+                ctx.save();
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 3;
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // 切碎飛濺粒子
+        class GameParticle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 11;
+                this.vy = (Math.random() - 0.5) * 11 - 2;
+                this.size = 4 + Math.random() * 5;
+                this.color = color;
+                this.alpha = 1.0;
+                this.decay = 0.02 + Math.random() * 0.02;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.22;
+                this.alpha -= this.decay;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // --- STREAMING_CHUNK: Managing state machines and core loop controls... ---
+        // 核心主題更換機制
+        function changeTheme(options = {}) {
+            const categoriesArray = Object.values(CATEGORIES);
+            let newTheme;
+            do {
+                newTheme = categoriesArray[Math.floor(Math.random() * categoriesArray.length)];
+            } while (currentTheme && newTheme.id === currentTheme.id);
+
+            currentTheme = newTheme;
+            lastThemeChangeTime = Date.now();
+            themeTimeLeft = THEME_DURATION;
+
+            // 更新 UI 頂部主題卡外貌
+            const banner = document.getElementById('themeBoard');
+            if (banner) {
+                banner.style.borderColor = currentTheme.color;
+                banner.style.boxShadow = `0 0 25px ${currentTheme.color}66`;
+            }
+
+            const targetLabel = document.getElementById('targetThemeName');
+            targetLabel.innerText = currentTheme.name;
+            targetLabel.style.color = currentTheme.color;
+
+            const progressBar = document.getElementById('themeProgressBar');
+            if (progressBar) {
+                progressBar.style.width = '100%';
+                progressBar.style.backgroundColor = currentTheme.color;
+            }
+
+            if (!options.silent) {
+                playSound('themeChange');
+                showThemeChangeAlert();
+            }
+        }
+
+        function showThemeChangeAlert() {
+            if (gameState !== 'PLAYING') return;
+
+            const alertEl = document.getElementById('themeChangeAlert');
+            const nameEl = document.getElementById('themeChangeAlertName');
+            const board = document.getElementById('themeBoard');
+
+            nameEl.innerText = currentTheme.name;
+            nameEl.style.color = currentTheme.color;
+
+            alertEl.classList.remove('hidden', 'theme-change-alert');
+            void alertEl.offsetWidth;
+            alertEl.classList.add('theme-change-alert');
+
+            if (board) {
+                board.classList.remove('theme-board-flash');
+                void board.offsetWidth;
+                board.classList.add('theme-board-flash');
+            }
+
+            if (themeAlertTimeout) clearTimeout(themeAlertTimeout);
+            themeAlertTimeout = setTimeout(() => {
+                alertEl.classList.add('hidden');
+                alertEl.classList.remove('theme-change-alert');
+            }, 1400);
+        }
+
+        function recordMistake(item) {
+            sessionMistakes.push({
+                name: item.name,
+                correctCat: item.cat.name,
+                themeAtTime: currentTheme.name
+            });
+            saveMistakeToBook(item);
+        }
+
+        function loadMistakeBook() {
+            try {
+                return JSON.parse(localStorage.getItem('trash_mistake_book') || '{}');
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveMistakeToBook(item) {
+            const book = loadMistakeBook();
+            if (!book[item.name]) {
+                book[item.name] = { name: item.name, correctCat: item.cat.name, count: 0 };
+            }
+            book[item.name].count++;
+            localStorage.setItem('trash_mistake_book', JSON.stringify(book));
+            renderMistakeBookPreview();
+        }
+
+        function renderMistakeBookPreview() {
+            const book = loadMistakeBook();
+            const entries = Object.values(book).sort((a, b) => b.count - a.count);
+            const panel = document.getElementById('mistakeBookPanel');
+            const list = document.getElementById('mistakeBookPreview');
+            if (!panel || !list) return;
+            if (entries.length === 0) {
+                panel.classList.add('hidden');
+                return;
+            }
+            panel.classList.remove('hidden');
+            list.innerHTML = entries.slice(0, 5).map(e =>
+                `<li>「${e.name}」→ <span class="text-emerald-300">${e.correctCat}</span> ×${e.count}</li>`
+            ).join('');
+        }
+
+        function openMistakeBookModal() {
+            const book = loadMistakeBook();
+            const entries = Object.values(book).sort((a, b) => b.count - a.count);
+            const list = document.getElementById('mistakeBookFullList');
+            if (entries.length === 0) {
+                list.innerHTML = '<li class="text-indigo-400">還沒有錯題紀錄，繼續加油！</li>';
+            } else {
+                list.innerHTML = entries.map(e =>
+                    `<li class="border-b border-indigo-800 pb-2">「${e.name}」應為 <span class="text-emerald-300">${e.correctCat}</span> <span class="text-pink-400">（錯 ${e.count} 次）</span></li>`
+                ).join('');
+            }
+            document.getElementById('mistakeBookModal').classList.remove('hidden');
+        }
+
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getDailyBest() {
+            return parseInt(localStorage.getItem(`trash_daily_${getTodayKey()}`) || '0', 10);
+        }
+
+        function setDailyBest(val) {
+            localStorage.setItem(`trash_daily_${getTodayKey()}`, String(val));
+        }
+
+        function getDailyThemes() {
+            const seed = parseInt(getTodayKey().replace(/-/g, ''), 10);
+            const cats = Object.values(CATEGORIES);
+            const i1 = seed % cats.length;
+            const i2 = (seed * 7 + 3) % cats.length;
+            return i1 === i2 ? [cats[i1], cats[(i1 + 1) % cats.length]] : [cats[i1], cats[i2]];
+        }
+
+        function updateDailyChallengeUI() {
+            const themes = getDailyThemes();
+            const textEl = document.getElementById('dailyChallengeText');
+            const bestEl = document.getElementById('dailyBestText');
+            if (textEl) {
+                textEl.innerHTML = `今日焦點：<span style="color:${themes[0].color}">${themes[0].name.replace('資源：', '').replace('廚餘：', '')}</span>、<span style="color:${themes[1].color}">${themes[1].name.replace('資源：', '').replace('廚餘：', '')}</span>`;
+            }
+            if (bestEl) bestEl.innerText = `今日最高：${getDailyBest()} 分`;
+        }
+
+        function vibrateFeedback(type) {
+            if (!hapticEnabled || !navigator.vibrate) return;
+            if (type === 'correct') navigator.vibrate(12);
+            else if (type === 'wrong') navigator.vibrate([35, 40, 35]);
+        }
+
+        function applyFontScale() {
+            document.documentElement.style.setProperty('--ui-font-scale', String(fontScale));
+            const slider = document.getElementById('fontScaleSlider');
+            const label = document.getElementById('fontScaleLabel');
+            if (slider) slider.value = Math.round(fontScale * 100);
+            if (label) label.innerText = `${Math.round(fontScale * 100)}%`;
+            localStorage.setItem('trash_font_scale', String(fontScale));
+            initAllHintIcons();
+        }
+
+        function applyAccessibilitySettings() {
+            applyFontScale();
+            document.body.classList.toggle('high-contrast', highContrastEnabled);
+            updateSettingsButtons();
+        }
+
+        function updateSettingsButtons() {
+            const soundBtn = document.getElementById('toggleSoundBtn');
+            const soundPause = document.getElementById('toggleSoundBtnPause');
+            const hapticBtn = document.getElementById('toggleHapticBtn');
+            const contrastBtn = document.getElementById('toggleContrastBtn');
+            const soundLabel = soundEnabled ? '<i class="fa-solid fa-volume-high"></i> 音效開' : '<i class="fa-solid fa-volume-xmark"></i> 音效關';
+            const soundPauseLabel = soundEnabled ? '<i class="fa-solid fa-volume-high"></i> 音效：開啟' : '<i class="fa-solid fa-volume-xmark"></i> 音效：關閉';
+            if (soundBtn) soundBtn.innerHTML = soundLabel;
+            if (soundPause) soundPause.innerHTML = soundPauseLabel;
+            if (hapticBtn) hapticBtn.innerHTML = hapticEnabled ? '<i class="fa-solid fa-mobile-screen"></i> 震動開' : '<i class="fa-solid fa-mobile-screen"></i> 震動關';
+            if (contrastBtn) contrastBtn.innerHTML = highContrastEnabled ? '<i class="fa-solid fa-circle-half-stroke"></i> 高對比' : '<i class="fa-solid fa-circle-half-stroke"></i> 標準色';
+        }
+
+        function updatePauseThemeDisplay() {
+            const el = document.getElementById('pauseThemeName');
+            if (el && currentTheme) {
+                el.innerText = currentTheme.name;
+                el.style.color = currentTheme.color;
+            }
+        }
+
+        function renderSessionStats(timeBonus) {
+            const total = sessionCorrect + sessionWrong;
+            const accuracy = total > 0 ? Math.round((sessionCorrect / total) * 100) : 0;
+            document.getElementById('statCorrect').innerText = sessionCorrect;
+            document.getElementById('statWrong').innerText = sessionWrong;
+            document.getElementById('statAccuracy').innerText = total > 0 ? `${accuracy}%` : '--';
+            const bonusRow = document.getElementById('timeBonusRow');
+            const bonusVal = document.getElementById('timeBonusValue');
+            if (timeBonus > 0) {
+                bonusRow.classList.remove('hidden');
+                bonusVal.innerText = `+${timeBonus}`;
+            } else {
+                bonusRow.classList.add('hidden');
+            }
+        }
+
+        function startQuiz() {
+            quizRound = [...CONFUSION_QUIZ].sort(() => Math.random() - 0.5).slice(0, 5);
+            quizIndex = 0;
+            document.getElementById('quizModal').classList.remove('hidden');
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const q = quizRound[quizIndex];
+            document.getElementById('quizProgress').innerText = `${quizIndex + 1} / ${quizRound.length}`;
+            document.getElementById('quizQuestion').innerText = q.q;
+            document.getElementById('quizFeedback').classList.add('hidden');
+            document.getElementById('quizNextBtn').classList.add('hidden');
+            const opts = document.getElementById('quizOptions');
+            opts.innerHTML = q.options.map((opt, i) =>
+                `<button class="quiz-opt w-full py-3 px-4 rounded-xl font-bold text-sm text-left border-2 border-indigo-700 bg-indigo-900/60 text-indigo-100 hover:border-cyan-500 active:scale-95 transition-all" data-idx="${i}">${opt}</button>`
+            ).join('');
+            opts.querySelectorAll('.quiz-opt').forEach(btn => {
+                btn.addEventListener('click', () => handleQuizAnswer(parseInt(btn.dataset.idx)));
+            });
+        }
+
+        function handleQuizAnswer(idx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+            const q = quizRound[quizIndex];
+            const fb = document.getElementById('quizFeedback');
+            const opts = document.querySelectorAll('.quiz-opt');
+            opts.forEach((btn, i) => {
+                btn.disabled = true;
+                if (i === q.answer) btn.classList.add('border-emerald-500', 'bg-emerald-900/40');
+                else if (i === idx) btn.classList.add('border-pink-500', 'bg-pink-900/40');
+            });
+            if (idx === q.answer) {
+                fb.className = 'text-sm font-bold text-center mb-3 p-2 rounded-xl bg-emerald-950/50 text-emerald-300';
+                fb.innerText = '答對了！' + q.tip;
+                playSound('slice');
+            } else {
+                fb.className = 'text-sm font-bold text-center mb-3 p-2 rounded-xl bg-pink-950/50 text-pink-300';
+                fb.innerText = q.tip;
+                playSound('bomb');
+            }
+            fb.classList.remove('hidden');
+            document.getElementById('quizNextBtn').classList.remove('hidden');
+        }
+
+        function renderMistakeReview() {
+            const panel = document.getElementById('mistakeReviewPanel');
+            const list = document.getElementById('mistakeReviewList');
+
+            if (sessionMistakes.length === 0) {
+                panel.classList.add('hidden');
+                list.innerHTML = '';
+                return;
+            }
+
+            const grouped = {};
+            sessionMistakes.forEach(m => {
+                if (!grouped[m.name]) {
+                    grouped[m.name] = { ...m, count: 0 };
+                }
+                grouped[m.name].count++;
+            });
+
+            list.innerHTML = Object.values(grouped).map(m => `
+                <li class="flex flex-wrap gap-x-1">
+                    <span>「${m.name}」→</span>
+                    <span class="text-emerald-300">${m.correctCat}</span>
+                    <span class="text-indigo-400">（當時主題：${m.themeAtTime}）</span>
+                    ${m.count > 1 ? `<span class="text-pink-400">×${m.count}</span>` : ''}
+                </li>
+            `).join('');
+            panel.classList.remove('hidden');
+        }
+
+        // 開始新遊戲
+        function startNewGame() {
+            stopMenuPreview();
+            clearTutorialTimers();
+            clearTutorialHighlights();
+            document.getElementById('tutorialOverlay').classList.add('hidden');
+            document.getElementById('categoryGuide').classList.remove('hidden');
+
+            score = 0;
+            lives = 3;
+            items = [];
+            particles = [];
+            clickRipples = [];
+            sessionMistakes = [];
+            sessionCorrect = 0;
+            sessionWrong = 0;
+            comboCount = 0;
+            lastCutTime = 0;
+            gameSpeedMultiplier = 0.65;
+            spawnInterval = 2300;
+            document.getElementById('dailyRecordRow').classList.add('hidden');
+            
+            document.getElementById('scoreText').innerText = score;
+            document.getElementById('mistakeReviewPanel').classList.add('hidden');
+            resetHeartDisplay();
+
+            gameSessionStart = Date.now();
+            gameTotalPausedMs = 0;
+            gamePausedAt = 0;
+            updateGameTimerUI(GAME_TIME_LIMIT);
+
+            gameState = 'PLAYING';
+            hideAllMenus();
+            changeTheme();
+            
+            initAudio(); // 啟動音軌
+        }
+
+        function getGameTimeRemaining() {
+            if (!gameSessionStart) return GAME_TIME_LIMIT;
+            const now = gameState === 'PAUSED' && gamePausedAt ? gamePausedAt : Date.now();
+            return Math.max(0, GAME_TIME_LIMIT - (now - gameSessionStart - gameTotalPausedMs));
+        }
+
+        function formatGameTime(ms) {
+            const totalSec = Math.ceil(ms / 1000);
+            const m = Math.floor(totalSec / 60);
+            const s = totalSec % 60;
+            return `${m}:${String(s).padStart(2, '0')}`;
+        }
+
+        function updateGameTimerUI(remainingMs) {
+            const timerText = document.getElementById('gameTimerText');
+            const timerBar = document.getElementById('gameTimerBar');
+            if (!timerText || !timerBar) return;
+
+            timerText.innerText = formatGameTime(remainingMs);
+            const percent = Math.max(0, (remainingMs / GAME_TIME_LIMIT) * 100);
+            timerBar.style.width = `${percent}%`;
+
+            if (remainingMs <= 10000) {
+                timerText.classList.add('timer-urgent');
+                timerBar.style.background = 'linear-gradient(to right, #f87171, #ef4444)';
+            } else {
+                timerText.classList.remove('timer-urgent');
+                timerBar.style.background = 'linear-gradient(to right, #fbbf24, #34d399)';
+            }
+        }
+
+        // 生命更新
+        function updateLives(amount) {
+            lives += amount;
+            if (lives < 0) lives = 0;
+            resetHeartDisplay();
+
+            if (lives <= 0) {
+                endGame('hearts');
+            }
+        }
+
+        function resetHeartDisplay() {
+            for (let i = 1; i <= 3; i++) {
+                const heart = document.getElementById(`heart${i}`);
+                if (i <= lives) {
+                    heart.innerHTML = '<i class="fas fa-heart"></i>';
+                    heart.className = "text-pink-400 text-lg md:text-2xl transform scale-100 transition-transform duration-300 animate-pulse";
+                } else {
+                    heart.innerHTML = '<i class="far fa-heart text-indigo-700"></i>';
+                    heart.className = "text-indigo-700 text-lg md:text-2xl transform scale-90 transition-transform duration-300";
+                }
+            }
+        }
+
+        // 結束遊戲（愛心歸零提早結束，或 90 秒時間到）
+        function endGame(reason = 'hearts') {
+            if (gameState === 'GAME_OVER') return;
+            gameState = 'GAME_OVER';
+
+            const iconEl = document.getElementById('gameOverIcon');
+            const titleEl = document.getElementById('gameOverTitle');
+            const subtitleEl = document.getElementById('gameOverSubtitle');
+
+            const timeBonus = Math.floor(getGameTimeRemaining() / 1000);
+            if (timeBonus > 0) {
+                score += timeBonus;
+                document.getElementById('scoreText').innerText = score;
+            }
+
+            if (reason === 'timeout') {
+                playSound('score');
+                if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-hourglass-end"></i>';
+                if (iconEl) iconEl.className = 'text-amber-300 text-5xl cute-bounce';
+                if (titleEl) titleEl.innerText = '時間到！';
+                if (subtitleEl) subtitleEl.innerText = timeBonus > 0
+                    ? `90 秒挑戰結束！（含剩餘時間加分 +${timeBonus}）`
+                    : '90 秒挑戰結束，看看你的分類成果！';
+            } else {
+                playSound('bomb');
+                if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-heart-crack"></i>';
+                if (iconEl) iconEl.className = 'text-pink-400 text-5xl cute-bounce';
+                if (titleEl) titleEl.innerText = '修行結束！';
+                if (subtitleEl) subtitleEl.innerText = timeBonus > 0
+                    ? `愛心用盡，但剩餘時間獲得 +${timeBonus} 分加分！`
+                    : '愛心用盡，下次繼續加油！';
+            }
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('trash_ninja_highscore', highScore);
+            }
+
+            const dailyBest = getDailyBest();
+            if (score > dailyBest) {
+                setDailyBest(score);
+                document.getElementById('dailyRecordRow').classList.remove('hidden');
+            }
+
+            document.getElementById('finalScore').innerText = score;
+            document.getElementById('highScore').innerText = highScore;
+
+            let title = "分類初學者";
+            if (score >= 70) title = "精細分類大師";
+            else if (score >= 50) title = "金牌環保達人";
+            else if (score >= 30) title = "精準分類能手";
+            document.getElementById('rankTitle').innerText = title;
+
+            renderSessionStats(timeBonus);
+            renderMistakeReview();
+
+            // 隨機科普常識
+            const randomKnowledge = TRASH_KNOWLEDGE[Math.floor(Math.random() * TRASH_KNOWLEDGE.length)];
+            document.getElementById('knowledgeText').innerText = randomKnowledge;
+
+            document.getElementById('gameOverMenu').style.display = 'flex';
+        }
+
+        function hideAllMenus() {
+            document.getElementById('startMenu').style.display = 'none';
+            document.getElementById('pauseMenu').style.display = 'none';
+            document.getElementById('gameOverMenu').style.display = 'none';
+            document.getElementById('mistakeBookModal').classList.add('hidden');
+            document.getElementById('quizModal').classList.add('hidden');
+        }
+
+        function returnToMainMenu() {
+            gameState = 'START';
+            items = [];
+            particles = [];
+            clickRipples = [];
+            gameSessionStart = 0;
+            gameTotalPausedMs = 0;
+            gamePausedAt = 0;
+            hideAllMenus();
+            document.getElementById('startMenu').style.display = 'flex';
+            document.getElementById('categoryGuide').classList.remove('hidden');
+            updateGameTimerUI(GAME_TIME_LIMIT);
+            updateDailyChallengeUI();
+            renderMistakeBookPreview();
+            initAllHintIcons();
+            startMenuPreview();
+        }
+
+        // ========== 前導教學系統（一步說明、一步操作） ==========
+        const TUTORIAL_STEPS = [
+            {
+                type: 'info',
+                iconType: 'recycle',
+                iconColor: '#f472b6',
+                title: '歡迎來到垃圾轉世計畫！',
+                body: '這是「精細分類點點樂」。接下來我們會一步一步慢慢練習，每次只做一件事。'
+            },
+            {
+                type: 'info',
+                iconType: 'bullseye',
+                iconColor: '#fbbf24',
+                title: '先看頂部的主題看板',
+                body: '中間黃色區塊會顯示「當前要收集的垃圾類別」。遊戲中請隨時盯著它！',
+                highlight: 'themeBoard'
+            },
+            {
+                type: 'action',
+                action: 'click_correct',
+                iconType: 'pointer',
+                iconColor: '#34d399',
+                title: '請點擊正確的垃圾',
+                body: '現在主題是【塑膠容器】。請點擊慢慢飛起來的「寶特瓶」！',
+                theme: () => CATEGORIES.PLASTIC_CONTAINER,
+                itemName: '寶特瓶',
+                wrongMsg: '這個不是目標！請點擊與主題相同的「寶特瓶」。',
+                missMsg: '沒有點到寶特瓶，再試一次！請用手指點它一下。'
+            },
+            {
+                type: 'action',
+                action: 'let_fall',
+                iconType: 'hand-open',
+                iconColor: '#818cf8',
+                title: '不確定就放它走',
+                body: '這次請【不要點】任何東西，讓寶特瓶自己掉下去——漏掉主題垃圾不會扣血！',
+                theme: () => CATEGORIES.PLASTIC_CONTAINER,
+                itemName: '寶特瓶',
+                wrongMsg: '你點到了！這一步請不要點，讓它自己掉下去就好。'
+            },
+            {
+                type: 'action',
+                action: 'avoid_click',
+                iconType: 'bomb',
+                title: '千萬不要點錯！',
+                body: '主題仍是【塑膠容器】。「香蕉皮」不是這個類別——請不要點它，讓它掉下去。',
+                theme: () => CATEGORIES.PLASTIC_CONTAINER,
+                itemName: '香蕉皮',
+                wrongMsg: '點錯了！非主題垃圾點了會扣心。請不要點香蕉皮，再試一次。'
+            },
+            {
+                type: 'action',
+                action: 'click_wrong_demo',
+                iconType: 'heart-crack',
+                iconColor: '#f472b6',
+                title: '體驗：點錯會怎樣',
+                body: '現在請故意點一下「香蕉皮」，看看點錯的效果。（教學中不會真的扣心）',
+                theme: () => CATEGORIES.PLASTIC_CONTAINER,
+                itemName: '香蕉皮',
+                missMsg: '請點一下香蕉皮，感受一下點錯時會發生什麼。'
+            },
+            {
+                type: 'info',
+                iconType: 'flag',
+                iconColor: '#34d399',
+                title: '教學完成！',
+                body: '你已學會基本玩法：看主題、點對的、放過不確定的、別點錯的。回到選單後按「開始挑戰」吧！',
+                finish: true
+            }
+        ];
+
+        let tutorialStepIndex = 0;
+        let tutorialSpawnTimer = null;
+        let tutorialAdvanceTimer = null;
+        let tutorialActionLocked = false;
+        let tutorialTutorialItem = null;
+
+        function clearTutorialTimers() {
+            if (tutorialSpawnTimer) { clearTimeout(tutorialSpawnTimer); tutorialSpawnTimer = null; }
+            if (tutorialAdvanceTimer) { clearTimeout(tutorialAdvanceTimer); tutorialAdvanceTimer = null; }
+        }
+
+        function getTutorialBlueprint(itemName) {
+            return TRASH_TYPES.find(t => t.name === itemName) || TRASH_TYPES[0];
+        }
+
+        function setTutorialTheme(category) {
+            currentTheme = category;
+            const banner = document.getElementById('themeBoard');
+            if (banner) {
+                banner.style.borderColor = category.color;
+                banner.style.boxShadow = `0 0 25px ${category.color}66`;
+            }
+            const targetLabel = document.getElementById('targetThemeName');
+            targetLabel.innerText = category.name;
+            targetLabel.style.color = category.color;
+            const progressBar = document.getElementById('themeProgressBar');
+            if (progressBar) {
+                progressBar.style.width = '100%';
+                progressBar.style.backgroundColor = category.color;
+            }
+        }
+
+        function renderTutorialDots() {
+            const dotsEl = document.getElementById('tutorialDots');
+            dotsEl.innerHTML = TUTORIAL_STEPS.map((_, i) => {
+                let cls = 'tutorial-dot';
+                if (i === tutorialStepIndex) cls += ' active';
+                else if (i < tutorialStepIndex) cls += ' done';
+                return `<div class="${cls}"></div>`;
+            }).join('');
+        }
+
+        function clearTutorialHighlights() {
+            document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
+        }
+
+        function showTutorialFeedback(text, type) {
+            const el = document.getElementById('tutorialFeedback');
+            el.classList.remove('hidden', 'bg-pink-950/50', 'text-pink-300', 'bg-emerald-950/50', 'text-emerald-300');
+            if (type === 'success') {
+                el.classList.add('bg-emerald-950/50', 'text-emerald-300');
+            } else {
+                el.classList.add('bg-pink-950/50', 'text-pink-300');
+            }
+            el.innerText = text;
+            el.classList.remove('hidden');
+        }
+
+        function hideTutorialFeedback() {
+            const el = document.getElementById('tutorialFeedback');
+            el.classList.add('hidden');
+            el.innerText = '';
+        }
+
+        function spawnTutorialItem(step) {
+            items = [];
+            particles = [];
+            clickRipples = [];
+            tutorialTutorialItem = null;
+            tutorialActionLocked = false;
+
+            const blueprint = getTutorialBlueprint(step.itemName);
+            const item = new TrashItem(null, {
+                blueprint,
+                tutorial: true,
+                centered: true
+            });
+            items.push(item);
+            tutorialTutorialItem = item;
+        }
+
+        function repeatTutorialStep(message) {
+            tutorialActionLocked = true;
+            showTutorialFeedback(message, 'error');
+            items = [];
+            particles = [];
+            tutorialTutorialItem = null;
+
+            tutorialSpawnTimer = setTimeout(() => {
+                hideTutorialFeedback();
+                const step = TUTORIAL_STEPS[tutorialStepIndex];
+                if (step.type === 'action') {
+                    spawnTutorialItem(step);
+                }
+                tutorialActionLocked = false;
+            }, 1400);
+        }
+
+        function advanceTutorialStep(successMsg) {
+            tutorialActionLocked = true;
+            items = [];
+            particles = [];
+            tutorialTutorialItem = null;
+            document.getElementById('tutorialWaiting').classList.add('hidden');
+
+            if (successMsg) {
+                showTutorialFeedback(successMsg, 'success');
+            }
+
+            tutorialAdvanceTimer = setTimeout(() => {
+                hideTutorialFeedback();
+                tutorialStepIndex++;
+                if (tutorialStepIndex >= TUTORIAL_STEPS.length) {
+                    finishTutorial();
+                } else {
+                    beginTutorialStep();
+                }
+            }, successMsg ? 1600 : 400);
+        }
+
+        function beginTutorialStep() {
+            clearTutorialTimers();
+            clearTutorialHighlights();
+            hideTutorialFeedback();
+            tutorialActionLocked = false;
+
+            const step = TUTORIAL_STEPS[tutorialStepIndex];
+            document.getElementById('tutorialStepBadge').innerText = `步驟 ${tutorialStepIndex + 1} / ${TUTORIAL_STEPS.length}`;
+            renderTutorialStepIcon(step);
+            document.getElementById('tutorialTitle').innerText = step.title;
+            document.getElementById('tutorialBody').innerHTML = step.body;
+
+            const infoBtn = document.getElementById('tutorialInfoBtn');
+            const waitingEl = document.getElementById('tutorialWaiting');
+            renderTutorialDots();
+
+            if (step.highlight) {
+                const target = document.getElementById(step.highlight);
+                if (target) target.classList.add('tutorial-highlight');
+                if (step.highlight === 'themeBoard') {
+                    setTutorialTheme(CATEGORIES.PLASTIC_CONTAINER);
+                }
+            }
+
+            if (step.type === 'info') {
+                infoBtn.classList.remove('hidden');
+                waitingEl.classList.add('hidden');
+                if (step.finish) {
+                    infoBtn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>回到選單，開始挑戰！';
+                } else {
+                    infoBtn.innerHTML = '我準備好了，下一步';
+                }
+                items = [];
+                tutorialTutorialItem = null;
+            } else {
+                infoBtn.classList.add('hidden');
+                waitingEl.classList.remove('hidden');
+                setTutorialTheme(step.theme());
+                gameDifficulty = 'BASIC';
+
+                tutorialSpawnTimer = setTimeout(() => {
+                    spawnTutorialItem(step);
+                }, 1200);
+            }
+        }
+
+        function startTutorial() {
+            stopMenuPreview();
+            initAudio();
+            hideAllMenus();
+            document.getElementById('tutorialOverlay').classList.remove('hidden');
+            document.getElementById('categoryGuide').classList.add('hidden');
+
+            score = 0;
+            lives = 3;
+            items = [];
+            particles = [];
+            clickRipples = [];
+            comboCount = 0;
+            document.getElementById('scoreText').innerText = '0';
+            resetHeartDisplay();
+
+            tutorialStepIndex = 0;
+            gameState = 'TUTORIAL';
+            beginTutorialStep();
+        }
+
+        function finishTutorial() {
+            clearTutorialTimers();
+            clearTutorialHighlights();
+            document.getElementById('tutorialOverlay').classList.add('hidden');
+            document.getElementById('categoryGuide').classList.remove('hidden');
+            items = [];
+            particles = [];
+            clickRipples = [];
+            tutorialTutorialItem = null;
+            gameState = 'START';
+            document.getElementById('startMenu').style.display = 'flex';
+            localStorage.setItem('trash_tutorial_done', '1');
+            updateDailyChallengeUI();
+            renderMistakeBookPreview();
+            initAllHintIcons();
+            startMenuPreview();
+        }
+
+        function handleTutorialTap(clickX, clickY) {
+            if (tutorialActionLocked) return;
+
+            const step = TUTORIAL_STEPS[tutorialStepIndex];
+            if (!step || step.type !== 'action') return;
+
+            let hitItem = null;
+            for (let i = items.length - 1; i >= 0; i--) {
+                if (items[i].checkClick(clickX, clickY)) {
+                    hitItem = items[i];
+                    break;
+                }
+            }
+
+            if (step.action === 'click_correct') {
+                if (!hitItem) {
+                    clickRipples.push(new ClickRipple(clickX, clickY, 'rgba(255, 255, 255, 0.35)'));
+                    return;
+                }
+                if (hitItem.cat.id === currentTheme.id) {
+                    hitItem.sliced = true;
+                    playSound('slice');
+                    createExplosion(hitItem.x, hitItem.y, hitItem.cat.color, 12);
+                    clickRipples.push(new ClickRipple(clickX, clickY, hitItem.cat.color));
+                    advanceTutorialStep('太棒了！點對了！');
+                } else {
+                    hitItem.sliced = true;
+                    playSound('bomb');
+                    createExplosion(hitItem.x, hitItem.y, '#ef4444', 15);
+                    repeatTutorialStep(step.wrongMsg);
+                }
+                return;
+            }
+
+            if (step.action === 'let_fall' || step.action === 'avoid_click') {
+                if (hitItem) {
+                    playSound('bomb');
+                    showScreenFlash();
+                    createExplosion(hitItem.x, hitItem.y, '#ef4444', 12);
+                    items = items.filter(x => x !== hitItem);
+                    tutorialTutorialItem = null;
+                    repeatTutorialStep(step.wrongMsg);
+                } else {
+                    clickRipples.push(new ClickRipple(clickX, clickY, 'rgba(255, 255, 255, 0.35)'));
+                }
+                return;
+            }
+
+            if (step.action === 'click_wrong_demo') {
+                if (!hitItem) {
+                    clickRipples.push(new ClickRipple(clickX, clickY, 'rgba(255, 255, 255, 0.35)'));
+                    return;
+                }
+                hitItem.sliced = true;
+                playSound('bomb');
+                showScreenFlash();
+                createExplosion(hitItem.x, hitItem.y, '#ef4444', 20);
+                clickRipples.push(new ClickRipple(clickX, clickY, '#ef4444'));
+                advanceTutorialStep('這就是點錯的效果！正式遊戲中會扣一颗心。');
+            }
+        }
+
+        function updateTutorialItems() {
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                item.update();
+                item.draw();
+
+                if (item.y > canvas.height + item.size + 10) {
+                    const step = TUTORIAL_STEPS[tutorialStepIndex];
+                    if (!tutorialActionLocked && step && step.type === 'action') {
+                        if (step.action === 'click_correct' || step.action === 'click_wrong_demo') {
+                            repeatTutorialStep(step.missMsg);
+                        } else if (step.action === 'let_fall' || step.action === 'avoid_click') {
+                            const msg = step.action === 'let_fall'
+                                ? '很好！放它走不會扣血。'
+                                : '做得好！沒有點錯就不會扣心。';
+                            advanceTutorialStep(msg);
+                        }
+                    }
+                    items.splice(i, 1);
+                    tutorialTutorialItem = null;
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].alpha <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = clickRipples.length - 1; i >= 0; i--) {
+                clickRipples[i].update();
+                clickRipples[i].draw();
+                if (clickRipples[i].life <= 0) clickRipples.splice(i, 1);
+            }
+
+            drawScreenFlashEffect();
+        }
+
+        function showComboEffect(count) {
+            const comboText = document.getElementById('comboText');
+            comboText.innerText = `${count} COMBO!`;
+            comboText.className = "text-xs md:text-sm font-bold text-amber-300 opacity-100 scale-110 inline-block transition-all";
+            
+            setTimeout(() => {
+                comboText.className = "text-xs md:text-sm font-bold text-amber-300 opacity-0 scale-75 inline-block transition-all duration-300";
+            }, 1000);
+        }
+
+        // --- STREAMING_CHUNK: Coding collision checks and pointer action handlers... ---
+        // 點擊判定
+        function checkTapHit(clickX, clickY) {
+            let clickedSomething = false;
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                if (item.checkClick(clickX, clickY)) {
+                    clickedSomething = true;
+
+                    // 點中「當前收集主題」垃圾
+                    if (item.cat.id === currentTheme.id) {
+                        item.sliced = true;
+                        sessionCorrect++;
+                        playSound('slice');
+                        vibrateFeedback('correct');
+                        score += 1;
+                        document.getElementById('scoreText').innerText = score;
+                        
+                        // 爆開對應顏色粒子
+                        createExplosion(item.x, item.y, item.cat.color, 12);
+                        clickRipples.push(new ClickRipple(clickX, clickY, item.cat.color));
+
+                        // 連擊計算
+                        const now = Date.now();
+                        if (now - lastCutTime < COMBO_TIMEOUT) {
+                            comboCount++;
+                        } else {
+                            comboCount = 1;
+                        }
+                        lastCutTime = now;
+
+                        if (comboCount >= 3) {
+                            showComboEffect(comboCount);
+                            score += 1; // 額外加分
+                            document.getElementById('scoreText').innerText = score;
+                            playSound('score');
+                        }
+
+                        adjustDifficulty();
+                    } 
+                    // 點中「非主題」垃圾 -> 視為炸彈扣血
+                    else {
+                        item.sliced = true;
+                        sessionWrong++;
+                        playSound('bomb');
+                        vibrateFeedback('wrong');
+                        recordMistake(item);
+                        updateLives(-1); // 扣心
+                        showScreenFlash(); // 閃紅
+
+                        createExplosion(item.x, item.y, '#ef4444', 25);
+                        clickRipples.push(new ClickRipple(clickX, clickY, '#ef4444'));
+                        
+                        comboCount = 0;
+                    }
+                    break;
+                }
+            }
+
+            if (!clickedSomething) {
+                clickRipples.push(new ClickRipple(clickX, clickY, 'rgba(255, 255, 255, 0.4)'));
+            }
+        }
+
+        function createExplosion(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new GameParticle(x, y, color));
+            }
+        }
+
+        // 微調難度
+        function adjustDifficulty() {
+            gameSpeedMultiplier = 0.65 + Math.floor(score / 15) * 0.04;
+            spawnInterval = Math.max(1600, 2300 - Math.floor(score / 10) * 60);
+        }
+
+        // 太空質感遊戲背景
+        function drawBackground() {
+            const gradient = ctx.createRadialGradient(
+                canvas.width * 0.5, canvas.height * 0.35, 0,
+                canvas.width * 0.5, canvas.height * 0.5, Math.max(canvas.width, canvas.height) * 0.75
+            );
+            gradient.addColorStop(0, '#1e1b4b');
+            gradient.addColorStop(0.45, '#120f2e');
+            gradient.addColorStop(1, '#0d0b21');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = 'rgba(129, 140, 248, 0.07)';
+            const gridSize = 28;
+            for (let x = gridSize / 2; x < canvas.width; x += gridSize) {
+                for (let y = gridSize / 2; y < canvas.height; y += gridSize) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // --- STREAMING_CHUNK: Launching main animation frame loop... ---
+        // 核心更新與繪製迴圈 (Game Loop)
+        function updateAndRender() {
+            drawBackground();
+
+            if (gameState === 'TUTORIAL') {
+                updateTutorialItems();
+            } else if (gameState === 'PLAYING') {
+                const now = Date.now();
+
+                // 0. 局時限 90 秒
+                const gameRemaining = getGameTimeRemaining();
+                updateGameTimerUI(gameRemaining);
+                if (gameRemaining <= 0) {
+                    endGame('timeout');
+                    requestAnimationFrame(updateAndRender);
+                    return;
+                }
+
+                // 1. 主題倒數
+                themeTimeLeft = THEME_DURATION - (now - lastThemeChangeTime);
+                if (themeTimeLeft <= 0) {
+                    changeTheme();
+                }
+                const percent = Math.max(0, (themeTimeLeft / THEME_DURATION) * 100);
+                const progressBar = document.getElementById('themeProgressBar');
+                if (progressBar) {
+                    progressBar.style.width = `${percent}%`;
+                    progressBar.style.backgroundColor = currentTheme ? currentTheme.color : '#fff';
+                }
+
+                // 2. 隨時間生成垃圾 (基礎關：65%目標/35%混淆；進階關：50%目標/50%混淆)
+                if (now - lastSpawnTime > spawnInterval) {
+                    const targetChance = (gameDifficulty === 'ADVANCED') ? 0.50 : 0.65;
+                    const count = Math.random() < 0.5 ? 1 : (Math.random() < 0.82 ? 2 : 3);
+                    for (let i = 0; i < count; i++) {
+                        const forceMatch = Math.random() < targetChance;
+                        items.push(new TrashItem(forceMatch ? currentTheme : null));
+                    }
+                    lastSpawnTime = now;
+                }
+
+                // 3. 更新與繪製垃圾
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const item = items[i];
+                    item.update();
+                    item.draw();
+
+                    // 垃圾掉落到底部：【漏切對的垃圾不會扣分】!
+                    if (item.y > canvas.height + item.size + 10) {
+                        items.splice(i, 1);
+                    }
+                }
+
+                // 4. 更新粒子
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.update();
+                    p.draw();
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                    }
+                }
+
+                // 5. 更新點擊水波
+                for (let i = clickRipples.length - 1; i >= 0; i--) {
+                    const r = clickRipples[i];
+                    r.update();
+                    r.draw();
+                    if (r.life <= 0) {
+                        clickRipples.splice(i, 1);
+                    }
+                }
+
+                // 6. 紅光警告
+                drawScreenFlashEffect();
+            } else {
+                for (let item of items) {
+                    item.draw();
+                }
+                for (let p of particles) {
+                    p.draw();
+                }
+            }
+
+            requestAnimationFrame(updateAndRender);
+        }
+
+        // 螢幕閃紅警告
+        let flashOpacity = 0;
+        function showScreenFlash() {
+            flashOpacity = 0.45;
+        }
+
+        function drawScreenFlashEffect() {
+            if (flashOpacity > 0) {
+                ctx.save();
+                ctx.fillStyle = `rgba(239, 68, 68, ${flashOpacity})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.restore();
+                flashOpacity -= 0.025;
+            }
+        }
+
+        // 解析位置並處理
+        function handlePointerTap(e) {
+            if (gameState !== 'PLAYING' && gameState !== 'TUTORIAL') return;
+            initAudio();
+
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+            const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+
+            const clickX = clientX - rect.left;
+            const clickY = clientY - rect.top;
+
+            if (gameState === 'TUTORIAL') {
+                handleTutorialTap(clickX, clickY);
+            } else {
+                checkTapHit(clickX, clickY);
+            }
+        }
+
+        canvas.addEventListener('mousedown', handlePointerTap);
+        canvas.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            handlePointerTap(e);
+        }, { passive: false });
+
+        // 難度切換 UI 互動
+        const basicModeBtn = document.getElementById('basicModeBtn');
+        const advancedModeBtn = document.getElementById('advancedModeBtn');
+
+        basicModeBtn.addEventListener('click', () => {
+            gameDifficulty = 'BASIC';
+            basicModeBtn.className = "py-3 px-3 rounded-xl font-bold text-xs border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.25)] active:scale-95 transition-all";
+            advancedModeBtn.className = "py-3 px-3 rounded-xl font-bold text-xs border-2 border-indigo-800 bg-indigo-900/40 text-indigo-400 hover:border-amber-500/50 active:scale-95 transition-all";
+        });
+
+        advancedModeBtn.addEventListener('click', () => {
+            gameDifficulty = 'ADVANCED';
+            advancedModeBtn.className = "py-3 px-3 rounded-xl font-bold text-xs border-2 border-amber-500 bg-amber-500/20 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.25)] active:scale-95 transition-all";
+            basicModeBtn.className = "py-3 px-3 rounded-xl font-bold text-xs border-2 border-indigo-800 bg-indigo-900/40 text-indigo-400 hover:border-emerald-500/50 active:scale-95 transition-all";
+        });
+
+        // 開始
+        document.getElementById('startBtn').addEventListener('click', () => {
+            startNewGame();
+        });
+
+        // 暫停控管
+        const pauseBtn = document.getElementById('pauseBtn');
+        const pauseMenu = document.getElementById('pauseMenu');
+        
+        pauseBtn.addEventListener('click', () => {
+            if (gameState === 'TUTORIAL') return;
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                gamePausedAt = Date.now();
+                updatePauseThemeDisplay();
+                updateSettingsButtons();
+                pauseMenu.style.display = 'flex';
+                pauseBtn.blur();
+            }
+        });
+
+        document.getElementById('tutorialBtn').addEventListener('click', () => {
+            startTutorial();
+        });
+
+        document.getElementById('tutorialInfoBtn').addEventListener('click', () => {
+            if (gameState !== 'TUTORIAL') return;
+            const step = TUTORIAL_STEPS[tutorialStepIndex];
+            if (step && step.finish) {
+                finishTutorial();
+            } else {
+                advanceTutorialStep();
+            }
+        });
+
+        document.getElementById('tutorialSkipBtn').addEventListener('click', () => {
+            finishTutorial();
+        });
+
+        document.getElementById('resumeBtn').addEventListener('click', () => {
+            if (gamePausedAt) {
+                gameTotalPausedMs += Date.now() - gamePausedAt;
+                gamePausedAt = 0;
+            }
+            gameState = 'PLAYING';
+            lastThemeChangeTime = Date.now() - (THEME_DURATION - themeTimeLeft);
+            pauseMenu.style.display = 'none';
+        });
+
+        const restartGameAction = () => {
+            startNewGame();
+        };
+        document.getElementById('restartBtnFromPause').addEventListener('click', restartGameAction);
+        document.getElementById('mainMenuBtnFromPause').addEventListener('click', returnToMainMenu);
+        document.getElementById('restartBtn').addEventListener('click', restartGameAction);
+
+        document.getElementById('mainMenuBtn').addEventListener('click', returnToMainMenu);
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            localStorage.setItem('trash_sound', soundEnabled ? 'on' : 'off');
+            updateSettingsButtons();
+        }
+        function toggleHaptic() {
+            hapticEnabled = !hapticEnabled;
+            localStorage.setItem('trash_haptic', hapticEnabled ? 'on' : 'off');
+            updateSettingsButtons();
+        }
+        function toggleContrast() {
+            highContrastEnabled = !highContrastEnabled;
+            localStorage.setItem('trash_high_contrast', highContrastEnabled ? 'on' : 'off');
+            applyAccessibilitySettings();
+        }
+
+        document.getElementById('toggleSoundBtn').addEventListener('click', toggleSound);
+        document.getElementById('toggleSoundBtnPause').addEventListener('click', toggleSound);
+        document.getElementById('toggleHapticBtn').addEventListener('click', toggleHaptic);
+        document.getElementById('toggleContrastBtn').addEventListener('click', toggleContrast);
+        document.getElementById('fontScaleSlider').addEventListener('input', (e) => {
+            fontScale = parseInt(e.target.value, 10) / 100;
+            applyFontScale();
+        });
+        document.getElementById('quizBtn').addEventListener('click', startQuiz);
+        document.getElementById('closeQuizBtn').addEventListener('click', () => document.getElementById('quizModal').classList.add('hidden'));
+        document.getElementById('quizNextBtn').addEventListener('click', () => {
+            quizIndex++;
+            if (quizIndex >= quizRound.length) {
+                document.getElementById('quizFeedback').className = 'text-sm font-bold text-center mb-3 p-2 rounded-xl bg-emerald-950/50 text-emerald-300';
+                document.getElementById('quizFeedback').innerText = '測驗完成！繼續挑戰遊戲吧！';
+                document.getElementById('quizFeedback').classList.remove('hidden');
+                document.getElementById('quizNextBtn').classList.add('hidden');
+                document.getElementById('quizQuestion').innerText = '全部答題結束';
+                document.getElementById('quizOptions').innerHTML = '';
+            } else {
+                renderQuizQuestion();
+            }
+        });
+        document.getElementById('openMistakeBookBtn').addEventListener('click', openMistakeBookModal);
+        document.getElementById('closeMistakeBookBtn').addEventListener('click', () => document.getElementById('mistakeBookModal').classList.add('hidden'));
+
+        // --- 主選單背景裝飾動畫（邊角空白處） ---
+        const menuCanvas = document.getElementById('menuTrashCanvas');
+        const menuCtx = menuCanvas ? menuCanvas.getContext('2d') : null;
+        const startMenuEl = document.getElementById('startMenu');
+        let menuAnimId = null;
+        let menuPreviewItems = [];
+
+        // 裝飾錨點：避開中央選單卡片，只在畫面四邊與角落
+        const MENU_DECOR_ZONES = [
+            { x: 0.06, y: 0.10, ampX: 10, ampY: 14 },
+            { x: 0.94, y: 0.12, ampX: 12, ampY: 12 },
+            { x: 0.05, y: 0.88, ampX: 11, ampY: 10 },
+            { x: 0.95, y: 0.86, ampX: 10, ampY: 11 },
+            { x: 0.03, y: 0.48, ampX: 8, ampY: 16 },
+            { x: 0.97, y: 0.50, ampX: 9, ampY: 15 },
+            { x: 0.14, y: 0.05, ampX: 12, ampY: 8 },
+            { x: 0.86, y: 0.94, ampX: 11, ampY: 9 }
+        ];
+
+        function initMenuPreview() {
+            if (!menuCtx) return;
+            const countEl = document.getElementById('menuTrashCount');
+            const chipsEl = document.getElementById('menuTrashChips');
+            if (countEl) {
+                countEl.innerText = `共 ${TRASH_TYPES.length} 種台灣垃圾等你分類！`;
+            }
+            if (chipsEl) {
+                const sample = [...TRASH_TYPES].sort(() => Math.random() - 0.5).slice(0, 14);
+                chipsEl.innerHTML = sample.map(t =>
+                    `<span class="text-[9px] px-1.5 py-0.5 rounded-full border font-semibold whitespace-nowrap" style="border-color:${t.cat.color}66;color:${t.cat.color}">${t.name}</span>`
+                ).join('');
+            }
+            const step = Math.max(1, Math.floor(TRASH_TYPES.length / MENU_DECOR_ZONES.length));
+            menuPreviewItems = TRASH_TYPES.filter((_, i) => i % step === 0).slice(0, MENU_DECOR_ZONES.length).map((t, i) => ({
+                blueprint: t,
+                phase: i * 1.15,
+                size: 26 + (i % 3) * 5,
+                zone: MENU_DECOR_ZONES[i]
+            }));
+        }
+
+        function renderMenuPreview() {
+            if (!menuCtx || gameState !== 'START' || !startMenuEl || startMenuEl.style.display === 'none') {
+                menuAnimId = null;
+                return;
+            }
+            const w = menuCanvas.clientWidth;
+            const h = menuCanvas.clientHeight;
+            menuCtx.clearRect(0, 0, w, h);
+
+            const time = Date.now() / 1000;
+            menuPreviewItems.forEach((item) => {
+                const z = item.zone;
+                const px = z.x * w + Math.sin(time * 0.65 + item.phase) * z.ampX;
+                const py = z.y * h + Math.sin(time * 0.5 + item.phase * 1.2) * z.ampY;
+
+                menuCtx.save();
+                menuCtx.globalAlpha = 0.42;
+                menuCtx.translate(px, py);
+                menuCtx.rotate(Math.sin(time * 0.4 + item.phase) * 0.1);
+                item.blueprint.draw(menuCtx, item.size);
+                menuCtx.restore();
+            });
+
+            menuAnimId = requestAnimationFrame(renderMenuPreview);
+        }
+
+        function startMenuPreview() {
+            if (!menuCanvas || !menuCtx || !startMenuEl) return;
+            const rect = startMenuEl.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            menuCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            menuCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            menuCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            initMenuPreview();
+            if (menuAnimId) cancelAnimationFrame(menuAnimId);
+            renderMenuPreview();
+        }
+
+        function stopMenuPreview() {
+            if (menuAnimId) {
+                cancelAnimationFrame(menuAnimId);
+                menuAnimId = null;
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (gameState === 'START') startMenuPreview();
+        });
+
+        window.onload = function() {
+            lastSpawnTime = Date.now();
+            applyAccessibilitySettings();
+            updateDailyChallengeUI();
+            renderMistakeBookPreview();
+            initAllHintIcons();
+            requestAnimationFrame(updateAndRender);
+            if (!localStorage.getItem('trash_tutorial_done')) {
+                startTutorial();
+            } else {
+                startMenuPreview();
+            }
+        };
+    </script>
+</body>
+</html>
